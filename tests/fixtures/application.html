@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Senior Product Designer — Northwind</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 24px; color: #1c2a26; }
+    h1 { font-size: 32px; margin: 0 0 6px; } h2 { margin: 34px 0 10px; font-size: 20px; }
+    fieldset { border: 1px solid #d8d0c1; border-radius: 10px; padding: 18px; margin: 14px 0; }
+    legend { font-weight: 700; padding: 0 6px; } label { display: block; margin: 12px 0 5px; font-size: 13px; font-weight: 600; }
+    input, select, textarea { width: 100%; box-sizing: border-box; min-height: 38px; padding: 8px 10px; border: 1px solid #cfc5b3; border-radius: 7px; font: inherit; background: #fffdf8; }
+    textarea { min-height: 90px; } .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .choice { display: flex; align-items: center; gap: 8px; font-weight: 400; } .choice input { width: auto; min-height: auto; }
+    .muted { color: #5f6b63; font-size: 13px; } button { margin-top: 24px; padding: 10px 16px; }
+  </style>
+</head>
+<body>
+  <h1>Senior Product Designer</h1>
+  <p class="muted">Northwind Labs · Mumbai, India · Hybrid</p>
+
+  <form id="application">
+    <h2>Contact information</h2>
+    <div class="row">
+      <div><label for="first_name">First name</label><input id="first_name" name="first_name" autocomplete="given-name" /></div>
+      <div><label for="last_name">Last name</label><input id="last_name" name="last_name" autocomplete="family-name" /></div>
+    </div>
+    <div class="row">
+      <div><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" /></div>
+      <div><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" autocomplete="tel" /></div>
+    </div>
+    <label for="linkedin">LinkedIn profile</label><input id="linkedin" name="linkedin" />
+    <label for="city">Current city</label><input id="city" name="city" />
+    <label for="summary">Professional summary</label><textarea id="summary" name="summary"></textarea>
+
+    <h2>Work experience</h2>
+    <fieldset>
+      <legend>Most recent role</legend>
+      <label for="company1">Company</label><input id="company1" name="company1" />
+      <label for="title1">Job title</label><input id="title1" name="title1" />
+      <div class="row">
+        <div><label for="start1">Start date</label><input id="start1" name="start1" type="month" /></div>
+        <div><label for="end1">End date</label><input id="end1" name="end1" type="month" /></div>
+      </div>
+      <label class="choice" for="current1"><input id="current1" name="current1" type="checkbox" /> I currently work here</label>
+      <label for="description1">Description</label><textarea id="description1" name="description1"></textarea>
+    </fieldset>
+    <fieldset>
+      <legend>Previous role</legend>
+      <label for="company2">Company</label><input id="company2" name="company2" />
+      <label for="title2">Job title</label><input id="title2" name="title2" />
+    </fieldset>
+
+    <h2>Education</h2>
+    <fieldset>
+      <legend>Education 1</legend>
+      <label for="school1">School or university</label><input id="school1" name="school1" />
+      <label for="degree1">Degree</label>
+      <select id="degree1" name="degree1">
+        <option value="">Select a degree</option>
+        <option value="hs">High school</option>
+        <option value="ba">Bachelor's degree</option>
+        <option value="ma">Master's degree</option>
+      </select>
+      <label for="major1">Field of study</label><input id="major1" name="major1" />
+      <label for="gpa1">GPA</label><input id="gpa1" name="gpa1" />
+    </fieldset>
+
+    <h2>Skills and eligibility</h2>
+    <label for="skills">Skills</label><textarea id="skills" name="skills"></textarea>
+
+    <fieldset>
+      <legend>Are you authorized to work in India?</legend>
+      <label class="choice"><input type="radio" name="work_auth" value="yes" /> Yes</label>
+      <label class="choice"><input type="radio" name="work_auth" value="no" /> No</label>
+    </fieldset>
+
+    <label for="sponsorship">Will you require visa sponsorship?</label>
+    <select id="sponsorship" name="sponsorship">
+      <option value="">Select</option>
+      <option value="yes">Yes</option>
+      <option value="no">No</option>
+    </select>
+
+    <label for="why">Why do you want to work here?</label>
+    <textarea id="why" name="why"></textarea>
+
+    <label for="salary">Desired annual salary</label><input id="salary" name="salary" inputmode="numeric" />
+
+    <fieldset>
+      <legend>Voluntary self-identification</legend>
+      <label for="gender">Gender</label>
+      <select id="gender" name="gender"><option value="">Select</option><option value="x">X</option></select>
+    </fieldset>
+
+    <button type="button">Submit application</button>
+  </form>
+</body>
+</html>
