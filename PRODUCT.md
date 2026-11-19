@@ -32,7 +32,7 @@ A private, browser-local career record with transparent field matching. It is no
 
 ## Capabilities and Constraints
 
-- Capture basics, separate current and hometown addresses, professional summary, links, work authorisation and preferences, multiple roles, education entries, skills, languages, certifications, and custom application answers.
+- Capture basics, separate current and hometown addresses, professional summary, links, work authorisation and preferences, multiple roles, selected projects, education entries, skills, keywords, languages, certifications, custom application answers, and local résumé import from PDF, DOCX, or TXT with a review step.
 - Fill standard native form controls using label, ARIA, placeholder, autocomplete, attribute, and surrounding-section signals.
 - Fill only empty fields by default; an explicit choice can overwrite existing values.
 - Match repeated education/experience fields to successive records in the profile.

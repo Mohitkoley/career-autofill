@@ -7,6 +7,7 @@ import {
   FormGrid,
   RecordHeading,
   SectionHeader,
+  SelectField,
   TextAreaField,
   TextField,
 } from '../components';
@@ -15,6 +16,19 @@ interface Props {
   profile: Profile;
   update: (updater: (profile: Profile) => Profile) => void;
 }
+
+/** Categories used on career sites (Naukri, LinkedIn, Indeed, etc.). */
+const EDUCATION_LEVELS = [
+  { value: 'High School', label: 'High School / Secondary' },
+  { value: 'Higher Secondary', label: 'Higher Secondary / 12th / Intermediate' },
+  { value: 'Diploma', label: 'Diploma / Vocational' },
+  { value: 'Associate', label: "Associate's Degree" },
+  { value: 'Graduate', label: "Graduate / Bachelor's" },
+  { value: 'Postgraduate', label: "Postgraduate / Master's" },
+  { value: 'Doctorate', label: 'Doctorate / PhD' },
+  { value: 'Professional Certificate', label: 'Professional Certificate' },
+  { value: 'Other', label: 'Other' },
+];
 
 export function EducationSection({ profile, update }: Props) {
   function addEducation() {
@@ -32,9 +46,9 @@ export function EducationSection({ profile, update }: Props) {
 
   function removeEducation(index: number) {
     const entry = profile.education[index];
-    if (entry && (entry.school || entry.degree)) {
+    if (entry && (entry.school || entry.degree || entry.level)) {
       const confirmed = window.confirm(
-        `Remove ${entry.degree || 'this education entry'}${entry.school ? ` from ${entry.school}` : ''}?`,
+        `Remove ${entry.degree || entry.level || 'this education entry'}${entry.school ? ` from ${entry.school}` : ''}?`,
       );
       if (!confirmed) return;
     }
@@ -76,7 +90,7 @@ export function EducationSection({ profile, update }: Props) {
                 index={index}
                 title="Education"
                 subtitle={
-                  [entry.degree, entry.school].filter(Boolean).join(' at ') ||
+                  [entry.degree || entry.level, entry.school].filter(Boolean).join(' at ') ||
                   formatDateRange(entry.startDate, entry.endDate)
                 }
                 onMoveUp={() => moveEducation(index, -1)}
@@ -86,6 +100,15 @@ export function EducationSection({ profile, update }: Props) {
                 canMoveDown={index < profile.education.length - 1}
               />
               <FormGrid>
+                <SelectField
+                  id={`level-${entry.id}`}
+                  label="Education category"
+                  value={entry.level}
+                  onChange={(value) => patchEducation(entry.id, { level: value })}
+                  options={EDUCATION_LEVELS}
+                  placeholder="Select graduate, postgraduate…"
+                  hint="Used for career-site dropdowns that ask Graduate / Postgraduate / Diploma."
+                />
                 <TextField
                   id={`school-${entry.id}`}
                   label="School or university"

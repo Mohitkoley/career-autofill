@@ -2,9 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   Briefcase,
+  Clipboard,
   Check,
   ChevronRight,
   Download,
+  FileText,
+  Folder,
   GraduationCap,
   Layers,
   LinkIcon,
@@ -12,6 +15,7 @@ import {
   LogoMark,
   Message,
   ShieldCheck,
+  Sparkle,
   Upload,
   User,
 } from '../shared/icons';
@@ -21,22 +25,31 @@ import { clearProfile, loadProfile, saveProfile } from '../shared/storage';
 import type { Profile } from '../shared/types';
 import { ProfileSection } from './sections/ProfileSection';
 import { ExperienceSection } from './sections/ExperienceSection';
+import { ProjectsSection } from './sections/ProjectsSection';
 import { EducationSection } from './sections/EducationSection';
 import { SkillsSection } from './sections/SkillsSection';
 import { CertificationsSection } from './sections/CertificationsSection';
 import { LinksSection } from './sections/LinksSection';
 import { EligibilitySection } from './sections/EligibilitySection';
 import { AnswersSection } from './sections/AnswersSection';
+import { FreelanceSection } from './sections/FreelanceSection';
+import { ApplicationsSection } from './sections/ApplicationsSection';
+import { ResumeSection } from './sections/ResumeSection';
+import { mergeResumeProfile } from './resume/parseResume';
 
 type SectionId =
   | 'profile'
   | 'experience'
+  | 'projects'
   | 'education'
   | 'skills'
   | 'certifications'
   | 'links'
   | 'eligibility'
-  | 'answers';
+  | 'freelance'
+  | 'answers'
+  | 'applications'
+  | 'resume';
 
 type NavItem = {
   id: SectionId;
@@ -47,12 +60,16 @@ type NavItem = {
 const NAV: NavItem[] = [
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'experience', label: 'Experience', icon: Briefcase },
+  { id: 'projects', label: 'Projects', icon: Folder },
   { id: 'education', label: 'Education', icon: GraduationCap },
   { id: 'skills', label: 'Skills', icon: Layers },
   { id: 'certifications', label: 'Certifications', icon: Award },
   { id: 'links', label: 'Links', icon: LinkIcon },
   { id: 'eligibility', label: 'Eligibility', icon: ShieldCheck },
+  { id: 'freelance', label: 'Freelance', icon: Sparkle },
   { id: 'answers', label: 'Answers', icon: Message },
+  { id: 'applications', label: 'Applications', icon: Clipboard },
+  { id: 'resume', label: 'Import résumé', icon: FileText },
 ];
 
 function initialSection(): SectionId {
@@ -191,6 +208,16 @@ export function Options() {
     window.location.hash = next;
   }
 
+  function handleResumeApply(parsed: Profile, replace: boolean) {
+    setProfile((current) => mergeResumeProfile(current, parsed, replace));
+    setNotice(
+      replace
+        ? 'Résumé imported. Matching sections were replaced; review the record and save.'
+        : 'Résumé imported. Empty fields and missing records were filled; review the record and save.',
+    );
+    goToSection('profile');
+  }
+
   function handleDelete() {
     const confirmed = window.confirm(
       'Delete your entire career record? This removes it from Chrome Sync and cannot be undone unless you have exported a backup.',
@@ -260,10 +287,12 @@ export function Options() {
         return `${stats.completeness}%`;
       case 'experience':
         return String(stats.roles);
+      case 'projects':
+        return String(stats.projects);
       case 'education':
         return String(stats.degrees);
       case 'skills':
-        return String(profile.skills.length);
+        return String(profile.skills.length + profile.keywords.length);
       case 'certifications':
         return String(profile.certifications.length);
       case 'links':
@@ -272,6 +301,10 @@ export function Options() {
         );
       case 'answers':
         return profile.answers.length ? String(profile.answers.length) : undefined;
+      case 'freelance':
+        return String(stats.services);
+      case 'applications':
+        return String(stats.applications);
       default:
         return undefined;
     }
@@ -281,6 +314,8 @@ export function Options() {
     switch (section) {
       case 'experience':
         return <ExperienceSection profile={profile} update={update} />;
+      case 'projects':
+        return <ProjectsSection profile={profile} update={update} />;
       case 'education':
         return <EducationSection profile={profile} update={update} />;
       case 'skills':
@@ -293,6 +328,12 @@ export function Options() {
         return <EligibilitySection profile={profile} update={update} />;
       case 'answers':
         return <AnswersSection profile={profile} update={update} />;
+      case 'freelance':
+        return <FreelanceSection profile={profile} update={update} />;
+      case 'applications':
+        return <ApplicationsSection profile={profile} update={update} />;
+      case 'resume':
+        return <ResumeSection onApply={handleResumeApply} />;
       case 'profile':
       default:
         return <ProfileSection profile={profile} update={update} onDelete={handleDelete} />;

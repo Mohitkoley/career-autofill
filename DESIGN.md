@@ -50,7 +50,7 @@
 
 ### Options page
 
-- 252 px evergreen rail with a 30 px inverted mark, eight navigable sections, live counts, record strength, and a privacy line.
+- 252 px evergreen rail with a 30 px inverted mark, ten navigable sections, live counts, record strength, and a privacy line.
 - Sticky 64 px top bar with breadcrumb context, save state, Export, Import, and the primary Save action.
 - 850 px content column, 47 px top padding, two-column field grid that collapses at 660 px. The Location section splits into two ruled address groups: Current location and Hometown.
 - Records are ruled blocks separated by 1 px lines, not floating cards. Repeat controls sit at the record heading.
@@ -106,7 +106,10 @@ Screenshots live under `.impeccable/review/`:
 
 - `options-desktop.png` — full profile editor
 - `options-experience.png` — repeatable roles
+- `options-projects.png` — repeatable project/case-study records
 - `options-skills.png` — tag editing
+- `options-keywords.png` — skills, keywords, and languages editor
+- `options-resume.png` — résumé upload and extraction preview
 - `options-answers.png` — saved answers and privacy note
 - `options-mobile.png` / `options-mobile-2.png` — responsive editor
 - `popup-final.png` — filled-record popup

@@ -178,6 +178,41 @@ export function Briefcase(props: IconProps) {
   );
 }
 
+export function Clipboard(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="5" y="4.5" width="14" height="16" rx="2" />
+      <path d="M9 4.5V3h6v1.5M8.5 9h7M8.5 12.5h7M8.5 16h4.5" />
+    </Icon>
+  );
+}
+
+export function FileText(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 3.5h7l5 5V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z" />
+      <path d="M13 3.5V9h5M8.5 12.5h7M8.5 16h5" />
+    </Icon>
+  );
+}
+
+export function Refresh(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />
+    </Icon>
+  );
+}
+
+export function Folder(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3.5 7.5A1.8 1.8 0 0 1 5.3 5.7h4l2 2.2h7.4a1.8 1.8 0 0 1 1.8 1.8v7.6a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8V7.5Z" />
+      <path d="M3.8 10.2h16.4" />
+    </Icon>
+  );
+}
+
 export function GraduationCap(props: IconProps) {
   return (
     <Icon {...props}>

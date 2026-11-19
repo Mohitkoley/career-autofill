@@ -1,5 +1,6 @@
 import type { Basics, Profile } from '../../shared/types';
 import { profileStats } from '../../shared/profile';
+import { ProfileVariants } from './ProfileVariants';
 import {
   FormGrid,
   SectionHeader,
@@ -325,6 +326,8 @@ export function ProfileSection({ profile, update, onDelete }: Props) {
             />
           </FormGrid>
         </section>
+
+        <ProfileVariants profile={profile} update={update} />
 
         <section className="form-section">
           <div className="form-section__head">

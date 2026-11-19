@@ -422,8 +422,16 @@ export function Popup() {
                   {stats?.degrees ?? 0} {(stats?.degrees ?? 0) === 1 ? 'degree' : 'degrees'}
                 </span>
                 <span>
+                  {stats?.projects ?? 0} {(stats?.projects ?? 0) === 1 ? 'project' : 'projects'}
+                </span>
+                <span>
                   {stats?.skills ?? 0} {(stats?.skills ?? 0) === 1 ? 'skill' : 'skills'}
                 </span>
+                {(stats?.keywords ?? 0) > 0 && (
+                  <span>
+                    {stats?.keywords} {stats?.keywords === 1 ? 'keyword' : 'keywords'}
+                  </span>
+                )}
               </div>
               {stats && stats.completeness < 100 && (
                 <div className="record__completion">

@@ -9,15 +9,23 @@ Fieldnote lives in the toolbar. You build your career record once, open an appli
 - **Contact** — name, preferred name, pronouns, email, phone, current address/location, and a separate hometown address
 - **Professional** — headline, summary, LinkedIn, GitHub, portfolio, website, X/Twitter
 - **Experience** — company, title, employment type, location, work mode, start/end dates, current role, descriptions
+- **Projects** — title, roles, client, year, project URL, and description
 - **Education** — school, degree, field of study, location, dates, GPA, details
-- **Skills and languages** — text fields and multi-select lists
+- **Skills, keywords and languages** — technical skills, role/domain keywords, and spoken languages; text fields and multi-select lists
 - **Certifications** — name, issuer, issue/expiry dates, credential ID, verification URL
 - **Eligibility** — work authorisation, sponsorship, relocation, remote preference, notice period, availability, desired salary
 - **Saved answers** — answers you attach to predictable phrases such as “hear about” or “why this company”
+- **Résumé import** — extract contact details, roles, education, projects, skills, keywords, links, certifications, and languages from PDF, DOCX, or TXT files
 
 The matcher looks at a field's label, ARIA attributes, placeholder, name, ID, autocomplete token, and surrounding section heading. It fills native inputs, textareas, selects, radios, checkboxes, React-controlled fields, and same-page iframes where Chrome allows access.
 
 Repeated education or experience groups are matched to successive entries in your record. For a page with only one set of fields, the first entry is used.
+
+Project media uploads stay manual: browsers do not let extensions set a file picker. Fieldnote fills the project text fields and leaves the media dropzone to you.
+
+You can also import an existing résumé from the **Import résumé** section. Fieldnote reads the file locally and shows a preview before applying it. By default it fills empty fields and adds missing records; the optional replace mode overwrites matching sections. PDF and DOCX text layers are supported, not scanned images or legacy .doc files.
+
+Keywords are separate from skills: Skills answer “what can you do?”, while Keywords cover role titles, domains, and search terms such as Kotlin, Android, ML, or application developer. Fields labelled Keywords, Tags, Specialties, or Areas of expertise receive the keyword list; a combined “Skills and keywords” field receives both.
 
 The record has two addresses. **Current location** fills ordinary address, city, state, postal-code, and location fields. **Hometown** fills only fields that explicitly ask for a hometown, home town, permanent address, native place, or native town — a plain “Address” or “City” field receives your current location.
 

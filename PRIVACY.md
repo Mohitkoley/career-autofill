@@ -6,7 +6,7 @@ Fieldnote is a career-record and form-filling extension for Google Chrome.
 
 ## What Fieldnote stores
 
-Fieldnote stores the information you type into the career record: your name and contact details, current and hometown addresses, links, education, work history, skills, languages, certifications, work preferences, and saved application answers.
+Fieldnote stores the information you type into the career record: your name and contact details, current and hometown addresses, links, education, work history, projects, skills, keywords, languages, certifications, work preferences, and saved application answers.
 
 That record is written to `chrome.storage.sync`, which is Chrome's built-in sync storage. It is associated with your Chrome profile and may be synced by Google across the browsers where you are signed in. Fieldnote does not operate a server and does not receive a copy.
 
@@ -15,6 +15,8 @@ That record is written to `chrome.storage.sync`, which is Chrome's built-in sync
 When you click the Fieldnote toolbar icon and press **Fill now**, the extension injects a script into the active tab. That script reads visible form labels and attributes so it can match your saved record to fields on the page. It writes matching values into the page and highlights what changed.
 
 The script does not read cookies, passwords, payment details, or page content unrelated to form fields, and it does not submit the page.
+
+When you import a résumé, the file is read inside the extension tab. The file contents are not uploaded to a server. Extracted data stays in your career record until you save or discard it.
 
 Fieldnote does not collect analytics, telemetry, crash reports, or browsing history.
 

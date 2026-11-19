@@ -1,5 +1,14 @@
 import type { Education, Experience, FillOptions, FillOutcome, Profile, RecordKind } from '../shared/types';
-import { usableCertifications, usableEducation, usableExperience } from '../shared/profile';
+import {
+  activeProfessionalProfile,
+  formatLanguages,
+  usableCertifications,
+  usableEducation,
+  usableExperience,
+  usableLanguages,
+  usableProjects,
+  usableServices,
+} from '../shared/profile';
 import type { ControlKind, FieldRule, RuleCategory } from './rules';
 import { detectBooleanChoice, parseAutocomplete, FIELD_RULES } from './rules';
 
@@ -37,7 +46,21 @@ const RECORD_KEYS = new Set([
   'workLocation',
   'recordDescription',
   'location',
+  'projectTitle',
+  'projectRoles',
+  'projectClient',
+  'projectYear',
+  'projectUrl',
+  'projectDescription',
+  'projectIndustry',
+  'projectProblem',
+  'projectDeliverables',
+  'projectOutcome',
+  'projectTools',
+  'projectTestimonial',
+  'projectSharePermission',
   'school',
+  'educationLevel',
   'degree',
   'fieldOfStudy',
   'gpa',
@@ -58,6 +81,7 @@ const DATE_KEYS = new Set([
   'endDate',
   'dateOfBirth',
   'availableDate',
+  'visaExpiry',
   'certificationIssueDate',
   'certificationExpiryDate',
 ]);
@@ -83,6 +107,7 @@ const SENSITIVE_PATTERN =
 
 let lastChanges: Change[] = [];
 let lastToast: HTMLElement | null = null;
+let currentPageLooksLikeProject = false;
 
 function normalize(value: string): string {
   return value
@@ -321,11 +346,13 @@ function getContext(element: Element): string {
     }
 
     const sectionHint = `${node.className ?? ''} ${node.id ?? ''}`.replace(/\s+/g, ' ');
-    if (/education|academic|experience|employment|work history|certification|contact|personal|eligibility/i.test(sectionHint)) {
+    if (/education|academic|experience|employment|work history|certification|contact|personal|eligibility|project|portfolio/i.test(sectionHint)) {
       pieces.push(sectionHint.slice(0, 120));
     }
     node = node.parentElement;
   }
+
+  if (currentPageLooksLikeProject) pieces.push('project');
 
   return normalize(pieces.join(' | ')).slice(0, 400);
 }
@@ -423,11 +450,34 @@ function descriptorsFromDocument(): FieldDescriptor[] {
   return descriptors;
 }
 
+function pageLooksLikeProjectForm(): boolean {
+  const pageTitle = normalize(document.title);
+  const pageHeading = normalize(textOf(document.querySelector('h1')));
+  const pageText = `${pageTitle} ${pageHeading}`;
+  if (
+    /\b(add|new|create|edit|your|portfolio|case study)\b.*\bproject\b|\bproject\b.*\b(title|details|media|roles?|description)\b|\bcase study\b|\bportfolio piece\b/.test(
+      pageText,
+    ) ||
+    pageTitle === 'project' ||
+    pageTitle === 'projects' ||
+    pageHeading === 'project' ||
+    pageHeading === 'projects'
+  ) {
+    return true;
+  }
+
+  const bodyText = normalize(document.body?.textContent ?? '').slice(0, 20000);
+  return /\bproject (title|media|roles?|description|details)\b|\b(add|new|create|edit) (a |this |your )?project\b|\bcase study\b|\bportfolio piece\b/.test(
+    bodyText,
+  );
+}
+
 function detectRecordKind(source: string): RecordKind {
   const text = normalize(source);
   const candidates: Array<{ kind: RecordKind; index: number }> = [];
   const patterns: Array<{ kind: RecordKind; pattern: RegExp }> = [
     { kind: 'certification', pattern: /\b(certif\w*|licen[cs]e|credential)\b/ },
+    { kind: 'project', pattern: /\b(project|case study|portfolio piece)\b/ },
     { kind: 'education', pattern: /\b(education|academic|school|university|college|degree|qualification)\b/ },
     { kind: 'experience', pattern: /\b(experience|employment|work history|career|job|position|professional)\b/ },
   ];
@@ -545,6 +595,77 @@ function atEducation(profile: Profile, index: number): Education | undefined {
   return usableEducation(profile)[index];
 }
 
+function atProject(profile: Profile, index: number) {
+  return usableProjects(profile)[index];
+}
+
+function countryAliases(country: string): string[] {
+  const normalized = normalize(country);
+  if (normalized === 'united states' || normalized === 'usa' || normalized === 'us') {
+    return ['united states', 'united states of america', 'usa', 'u.s.a', 'us', 'u.s.'];
+  }
+  if (normalized === 'united kingdom' || normalized === 'uk') {
+    return ['united kingdom', 'uk', 'great britain', 'britain'];
+  }
+  if (normalized === 'united arab emirates' || normalized === 'uae') {
+    return ['united arab emirates', 'uae'];
+  }
+  return [normalized];
+}
+
+function findCountryAuthorization(profile: Profile, text: string) {
+  const haystack = normalize(text);
+  return profile.work.workAuthorizations.find((entry) => {
+    if (!entry.country.trim() || !entry.status) return false;
+    return countryAliases(entry.country).some((alias) => alias && haystack.includes(alias));
+  });
+}
+
+function findVisaDetails(profile: Profile, text: string) {
+  const countryMatch = findCountryAuthorization(profile, text);
+  if (countryMatch) return countryMatch;
+  const withVisa = profile.work.workAuthorizations.filter(
+    (entry) => entry.visaType.trim() || entry.visaStatus.trim() || entry.expiry.trim(),
+  );
+  return withVisa.length === 1 ? withVisa[0] : undefined;
+}
+
+function findCountrySalary(profile: Profile, text: string) {
+  const haystack = normalize(text);
+  const countryMatch = profile.work.salaryExpectations.find((entry) => {
+    if (!entry.country.trim() || !entry.amount.trim()) return false;
+    return countryAliases(entry.country).some((alias) => alias && haystack.includes(alias));
+  });
+  if (countryMatch) return countryMatch;
+  const usable = profile.work.salaryExpectations.filter((entry) => entry.amount.trim());
+  return usable.length === 1 ? usable[0] : undefined;
+}
+
+function fieldContext(descriptor: FieldDescriptor): string {
+  return `${descriptor.primary} ${descriptor.context} ${descriptor.attrs}`;
+}
+
+function answerVariant(answer: Profile['answers'][number], descriptor: FieldDescriptor): string | null {
+  const short = answer.shortAnswer.trim() || answer.answer.trim() || answer.detailedAnswer.trim();
+  const standard = answer.answer.trim() || answer.shortAnswer.trim() || answer.detailedAnswer.trim();
+  const detailed =
+    answer.detailedAnswer.trim() || answer.answer.trim() || answer.shortAnswer.trim();
+  if (!standard) return null;
+  const max =
+    descriptor.main instanceof HTMLInputElement || descriptor.main instanceof HTMLTextAreaElement
+      ? descriptor.main.maxLength
+      : -1;
+  const options =
+    descriptor.main instanceof HTMLTextAreaElement
+      ? [detailed, standard, short]
+      : [short, standard, detailed];
+  if (max > 0) {
+    const fitting = options.find((option) => option.length <= max);
+    if (fitting) return fitting;
+  }
+  return options[0] ?? null;
+}
+
 function yesNoValue(value: string): string | null {
   if (value === 'yes' || value === 'no') return value;
   return null;
@@ -556,10 +677,19 @@ function dateValue(value: string): string {
   return `${match[1]}-${match[2]}`;
 }
 
-function resolveValue(profile: Profile, rule: FieldRule, kind: RecordKind, index: number): string | boolean | null {
+function resolveValue(
+  profile: Profile,
+  rule: FieldRule,
+  kind: RecordKind,
+  index: number,
+  descriptor: FieldDescriptor,
+): string | boolean | null {
   const exp = atExperience(profile, index);
   const edu = atEducation(profile, index);
   const cert = usableCertifications(profile)[index];
+  const project = atProject(profile, index);
+  const service = usableServices(profile)[0];
+  const variant = activeProfessionalProfile(profile);
   const basics = profile.basics;
   const address = basics.address;
   const hometown = basics.hometown;
@@ -567,7 +697,7 @@ function resolveValue(profile: Profile, rule: FieldRule, kind: RecordKind, index
   if (rule.key.startsWith('answer:')) {
     const id = rule.key.slice('answer:'.length);
     const answer = profile.answers.find((item) => item.id === id);
-    return answer?.answer.trim() || null;
+    return answer ? answerVariant(answer, descriptor) : null;
   }
 
   switch (rule.key) {
@@ -628,12 +758,34 @@ function resolveValue(profile: Profile, rule: FieldRule, kind: RecordKind, index
     case 'nationality':
       return stringValue(basics.nationality) || null;
     case 'headline':
-      return stringValue(basics.headline) || null;
+      return stringValue(variant?.headline ?? '') || stringValue(basics.headline) || null;
     case 'summary':
-      return stringValue(basics.summary) || null;
+      return stringValue(variant?.summary ?? '') || stringValue(basics.summary) || null;
+    case 'shortPitch':
+      return (
+        stringValue(variant?.pitchShort ?? '') ||
+        stringValue(variant?.summary ?? '') ||
+        stringValue(basics.summary) ||
+        null
+      );
+    case 'pitch':
+      return (
+        stringValue(variant?.pitchMedium ?? '') ||
+        stringValue(variant?.summary ?? '') ||
+        stringValue(basics.summary) ||
+        null
+      );
+    case 'longPitch':
+      return (
+        stringValue(variant?.pitchLong ?? '') ||
+        stringValue(variant?.summary ?? '') ||
+        stringValue(basics.summary) ||
+        null
+      );
     case 'location':
       if (kind === 'education') return edu?.location.trim() || null;
       if (kind === 'experience') return exp?.location.trim() || null;
+      if (kind === 'project') return null;
       return address.city.trim() || address.country.trim() || null;
     case 'linkedin':
       return stringValue(profile.links.linkedin) || null;
@@ -663,11 +815,21 @@ function resolveValue(profile: Profile, rule: FieldRule, kind: RecordKind, index
       return exp?.location.trim() || null;
     case 'recordDescription':
       if (kind === 'education') return edu?.description.trim() || null;
+      if (kind === 'project') return project?.description.trim() || null;
       return exp?.description.trim() || null;
     case 'school':
       return edu?.school.trim() || null;
-    case 'degree':
-      return edu?.degree.trim() || null;
+    case 'educationLevel':
+      return edu?.level.trim() || edu?.degree.trim() || null;
+    case 'degree': {
+      const degreeName = edu?.degree.trim() || '';
+      if (degreeName) return degreeName;
+      // Selects often ask for Bachelor's / Graduate; free-text degree fields should stay empty.
+      if (descriptor.main instanceof HTMLSelectElement) {
+        return edu?.level.trim() || null;
+      }
+      return null;
+    }
     case 'fieldOfStudy':
       return edu?.fieldOfStudy.trim() || null;
     case 'gpa':
@@ -679,15 +841,38 @@ function resolveValue(profile: Profile, rule: FieldRule, kind: RecordKind, index
     case 'startDate':
       if (kind === 'education') return dateValue(edu?.startDate ?? '') || null;
       if (kind === 'certification') return dateValue(cert?.issueDate ?? '') || null;
+      if (kind === 'project') return null;
       return dateValue(exp?.startDate ?? '') || null;
     case 'endDate':
       if (kind === 'education') return dateValue(edu?.endDate ?? '') || null;
       if (kind === 'certification') return dateValue(cert?.expiryDate ?? '') || null;
+      if (kind === 'project') return null;
       return exp?.current ? null : dateValue(exp?.endDate ?? '') || null;
+    case 'projectTitle':
+      return project?.title.trim() || null;
+    case 'projectRoles':
+      return project?.roles.trim() || null;
+    case 'projectClient':
+      return project?.client.trim() || null;
+    case 'projectYear':
+      return project?.year.trim() || null;
+    case 'projectUrl':
+      return project?.url.trim() || null;
+    case 'projectDescription':
+      return project?.description.trim() || null;
     case 'skills':
       return profile.skills.length ? profile.skills.join(', ') : null;
-    case 'languages':
-      return profile.languages.length ? profile.languages.join(', ') : null;
+    case 'keywords':
+      return profile.keywords.length ? profile.keywords.join(', ') : null;
+    case 'skillKeywords': {
+      const combined = [...profile.skills, ...profile.keywords];
+      const unique = Array.from(new Map(combined.map((value) => [value.toLowerCase(), value])).values());
+      return unique.length ? unique.join(', ') : null;
+    }
+    case 'languages': {
+      const languages = usableLanguages(profile);
+      return languages.length ? formatLanguages(languages) : null;
+    }
     case 'certificationName':
       return cert?.name.trim() || null;
     case 'certificationIssuer':
@@ -700,10 +885,42 @@ function resolveValue(profile: Profile, rule: FieldRule, kind: RecordKind, index
       return cert?.credentialId.trim() || null;
     case 'certificationUrl':
       return cert?.url.trim() || null;
-    case 'authorizedToWork':
+    case 'authorizedToWork': {
+      const countryAuth = findCountryAuthorization(profile, fieldContext(descriptor));
+      if (countryAuth) {
+        if (countryAuth.status === 'citizen' || countryAuth.status === 'authorized') return 'yes';
+        if (countryAuth.status === 'requires_sponsorship' || countryAuth.status === 'not_authorized') {
+          return 'no';
+        }
+      }
       return yesNoValue(profile.work.authorizedToWork);
-    case 'sponsorshipRequired':
+    }
+    case 'sponsorshipRequired': {
+      const countryAuth = findCountryAuthorization(profile, fieldContext(descriptor));
+      if (countryAuth) {
+        if (countryAuth.status === 'requires_sponsorship' || countryAuth.status === 'not_authorized') {
+          return 'yes';
+        }
+        if (countryAuth.status === 'citizen' || countryAuth.status === 'authorized') return 'no';
+      }
       return yesNoValue(profile.work.sponsorshipRequired);
+    }
+    case 'sponsorshipRoleType': {
+      const countryAuth = findVisaDetails(profile, fieldContext(descriptor));
+      return stringValue(countryAuth?.roleType ?? '') || null;
+    }
+    case 'visaType': {
+      const countryAuth = findVisaDetails(profile, fieldContext(descriptor));
+      return stringValue(countryAuth?.visaType ?? '') || null;
+    }
+    case 'visaStatus': {
+      const countryAuth = findVisaDetails(profile, fieldContext(descriptor));
+      return stringValue(countryAuth?.visaStatus ?? '') || null;
+    }
+    case 'visaExpiry': {
+      const countryAuth = findVisaDetails(profile, fieldContext(descriptor));
+      return dateValue(countryAuth?.expiry ?? '') || null;
+    }
     case 'willingToRelocate':
       return yesNoValue(profile.work.willingToRelocate);
     case 'remotePreference':
@@ -712,12 +929,108 @@ function resolveValue(profile: Profile, rule: FieldRule, kind: RecordKind, index
       return stringValue(profile.work.noticePeriod) || null;
     case 'availableDate':
       return dateValue(profile.work.availableDate) || null;
-    case 'desiredSalary':
-      return stringValue(profile.work.desiredSalary) || null;
+    case 'desiredSalary': {
+      const countrySalary = findCountrySalary(profile, fieldContext(descriptor));
+      return (
+        stringValue(countrySalary?.amount ?? '') ||
+        stringValue(profile.work.desiredSalary) ||
+        null
+      );
+    }
     case 'totalYearsExperience':
       return stringValue(profile.work.totalYearsExperience) || null;
-    case 'salaryCurrency':
-      return stringValue(profile.work.salaryCurrency) || null;
+    case 'salaryCurrency': {
+      const countrySalary = findCountrySalary(profile, fieldContext(descriptor));
+      return (
+        stringValue(countrySalary?.currency ?? '') ||
+        stringValue(profile.work.salaryCurrency) ||
+        null
+      );
+    }
+    case 'salaryPeriod': {
+      const countrySalary = findCountrySalary(profile, fieldContext(descriptor));
+      return (
+        stringValue(countrySalary?.period ?? '') ||
+        stringValue(profile.work.salaryPeriod) ||
+        null
+      );
+    }
+    case 'salaryBasis': {
+      const countrySalary = findCountrySalary(profile, fieldContext(descriptor));
+      return (
+        stringValue(countrySalary?.basis ?? '') ||
+        stringValue(profile.work.salaryBasis) ||
+        null
+      );
+    }
+    case 'currentRate':
+      return stringValue(profile.work.currentRate) || null;
+    case 'willingToNegotiate':
+      return yesNoValue(profile.work.willingToNegotiate);
+    case 'currencyPreference':
+      return stringValue(profile.work.currencyPreference) || null;
+    case 'minimumProjectSize':
+      return stringValue(profile.work.minimumProjectSize) || null;
+    case 'hourlyRate':
+      return stringValue(profile.work.hourlyRate) || null;
+    case 'hourlyCurrency':
+      return stringValue(profile.work.hourlyCurrency) || null;
+    case 'paymentTerms':
+      return stringValue(profile.work.paymentTerms) || null;
+    case 'timeZone':
+      return stringValue(profile.work.timeZone) || null;
+    case 'hoursPerWeek':
+      return stringValue(profile.work.hoursPerWeek) || null;
+    case 'overlapHours':
+      return stringValue(profile.work.overlapHours) || null;
+    case 'responseTime':
+      return stringValue(profile.work.responseTime) || null;
+    case 'travelWillingness':
+      return yesNoValue(profile.work.travelWillingness);
+    case 'relocationTimeline':
+      return stringValue(profile.work.relocationTimeline) || null;
+    case 'equipmentNotes':
+      return stringValue(profile.work.equipmentNotes) || null;
+    case 'relocationCountries':
+      return profile.work.relocationCountries.length
+        ? profile.work.relocationCountries.join(', ')
+        : null;
+    case 'projectIndustry':
+      return project?.industry.trim() || null;
+    case 'projectProblem':
+      return project?.problem.trim() || null;
+    case 'projectDeliverables':
+      return project?.deliverables.trim() || null;
+    case 'projectOutcome':
+      return project?.outcome.trim() || null;
+    case 'projectTools':
+      return project?.tools.trim() || null;
+    case 'projectTestimonial':
+      return project?.testimonial.trim() || null;
+    case 'projectSharePermission':
+      return project?.sharePermission.trim() || null;
+    case 'serviceName':
+      return service?.name.trim() || null;
+    case 'serviceDescription':
+      return service?.description.trim() || null;
+    case 'serviceDeliverables':
+      return service?.deliverables.trim() || null;
+    case 'serviceTurnaround':
+      return service?.turnaround.trim() || null;
+    case 'serviceRevisions':
+      return service?.revisions.trim() || null;
+    case 'servicePrice':
+      return service?.price.trim() || null;
+    case 'serviceCurrency':
+      return service?.currency.trim() || null;
+    case 'serviceAddOns':
+      return service?.addOns.trim() || null;
+    case 'serviceIdealClient':
+      return service?.idealClient.trim() || null;
+    case 'serviceTools':
+      return service?.tools.trim() || null;
+    case 'servicePortfolioUrl':
+      return service?.portfolioUrl.trim() || null;
     default:
       return null;
   }
@@ -819,10 +1132,24 @@ function optionScore(target: string, option: HTMLOptionElement): number {
 function degreeFamily(value: string): string | null {
   const text = value.toLowerCase();
   if (/\b(phd|doctorate|doctoral)\b/.test(text)) return 'doctorate';
-  if (/\b(master|mba|m\.?s\.?|m\.?a\.?|m\.?tech|postgrad)\b/.test(text)) return 'master';
-  if (/\b(bachelor|b\.?tech|b\.?e\.?|b\.?s\.?|b\.?a\.?|undergrad)\b/.test(text)) return 'bachelor';
-  if (/\b(associate|diploma|foundation)\b/.test(text)) return 'associate';
-  if (/\b(high school|secondary|12th|hsc)\b/.test(text)) return 'school';
+  if (
+    /\b(master|mba|m\.?s\.?|m\.?a\.?|m\.?tech|post[\s-]?grad(?:uate)?s?)\b/.test(text)
+  ) {
+    return 'master';
+  }
+  if (
+    /\b(bachelor|b\.?tech|b\.?e\.?|b\.?s\.?|b\.?a\.?|undergrad(?:uate)?|graduates?)\b/.test(
+      text,
+    )
+  ) {
+    return 'bachelor';
+  }
+  if (/\b(associate|diploma|vocational|foundation)\b/.test(text)) return 'associate';
+  if (/\b(professional\s+certificate|certificate|certification)\b/.test(text)) {
+    return 'certificate';
+  }
+  if (/\b(higher secondary|intermediate|12th|hsc|puc)\b/.test(text)) return 'higher_secondary';
+  if (/\b(high school|secondary|10th|ssc)\b/.test(text)) return 'school';
   return null;
 }
 
@@ -830,7 +1157,7 @@ function bestOption(select: HTMLSelectElement, raw: string, ruleKey: string): HT
   const target = raw.trim();
   if (!target) return null;
 
-  if (ruleKey === 'degree') {
+  if (ruleKey === 'degree' || ruleKey === 'educationLevel') {
     const targetFamily = degreeFamily(target);
     if (targetFamily) {
       const familyMatch = optionCandidates(select).find(
@@ -952,7 +1279,13 @@ function applyToDescriptor(
       return { changed: false, existing: true };
     }
 
-    if (element.multiple && (rule.key === 'skills' || rule.key === 'languages')) {
+    if (
+      element.multiple &&
+      (rule.key === 'skills' ||
+        rule.key === 'keywords' ||
+        rule.key === 'skillKeywords' ||
+        rule.key === 'languages')
+    ) {
       const values = String(raw)
         .split(',')
         .map((value) => value.trim())
@@ -1014,6 +1347,9 @@ function categoryFor(rule: FieldRule, kind: RecordKind): RuleCategory {
     return 'Certifications';
   }
   if (kind === 'experience' && rule.key === 'location') return 'Experience';
+  if (kind === 'project' && (rule.key === 'recordDescription' || rule.key === 'projectDescription')) {
+    return 'Projects';
+  }
   if (rule.key === 'location' && kind === 'unknown') return 'Contact';
   return rule.category;
 }
@@ -1163,6 +1499,7 @@ export function undoLastFill(): boolean {
 }
 
 export function runAutofill(profile: Profile, options: FillOptions): FillOutcome {
+  currentPageLooksLikeProject = pageLooksLikeProjectForm();
   const descriptors = descriptorsFromDocument();
   const rules = [...FIELD_RULES, ...buildAnswerRules(profile)];
   const counts = new Map<string, number>();
@@ -1180,7 +1517,7 @@ export function runAutofill(profile: Profile, options: FillOptions): FillOutcome
     const match = findMatch(descriptor, rules, counts);
     if (!match) continue;
 
-    const raw = resolveValue(profile, match.rule, match.kind, match.index);
+    const raw = resolveValue(profile, match.rule, match.kind, match.index, descriptor);
     if (raw === null || raw === '') continue;
 
     const before = descriptor.elements.map((element) => ({

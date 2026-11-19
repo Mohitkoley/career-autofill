@@ -1,4 +1,4 @@
-export const PROFILE_SCHEMA_VERSION = 1;
+export const PROFILE_SCHEMA_VERSION = 2;
 
 export interface Address {
   line1: string;
@@ -37,6 +37,43 @@ export interface Links {
 
 export type YesNo = '' | 'yes' | 'no';
 
+export type SalaryPeriod = '' | 'Annual' | 'Monthly' | 'Daily' | 'Hourly';
+export type SalaryBasis = '' | 'Gross' | 'Net';
+export type WorkAuthorizationStatus =
+  | ''
+  | 'citizen'
+  | 'authorized'
+  | 'requires_sponsorship'
+  | 'not_authorized';
+
+export interface WorkAuthorization {
+  id: string;
+  country: string;
+  status: WorkAuthorizationStatus;
+  roleType: string;
+  visaType: string;
+  visaStatus: string;
+  expiry: string;
+  notes: string;
+}
+
+export interface SalaryExpectation {
+  id: string;
+  country: string;
+  amount: string;
+  currency: string;
+  period: SalaryPeriod;
+  basis: SalaryBasis;
+}
+
+export interface LanguageSkill {
+  id: string;
+  language: string;
+  cefr: string;
+  testType: string;
+  testScore: string;
+}
+
 export interface WorkPreferences {
   currentCompany: string;
   currentTitle: string;
@@ -49,6 +86,25 @@ export interface WorkPreferences {
   availableDate: string;
   desiredSalary: string;
   salaryCurrency: string;
+  salaryPeriod: SalaryPeriod;
+  salaryBasis: SalaryBasis;
+  currentRate: string;
+  willingToNegotiate: YesNo;
+  currencyPreference: string;
+  minimumProjectSize: string;
+  hourlyRate: string;
+  hourlyCurrency: string;
+  paymentTerms: string;
+  timeZone: string;
+  hoursPerWeek: string;
+  overlapHours: string;
+  responseTime: string;
+  travelWillingness: YesNo;
+  relocationTimeline: string;
+  equipmentNotes: string;
+  relocationCountries: string[];
+  workAuthorizations: WorkAuthorization[];
+  salaryExpectations: SalaryExpectation[];
 }
 
 export interface Experience {
@@ -67,6 +123,8 @@ export interface Experience {
 export interface Education {
   id: string;
   school: string;
+  /** Career-site category: Graduate, Postgraduate, Diploma, etc. */
+  level: string;
   degree: string;
   fieldOfStudy: string;
   location: string;
@@ -86,10 +144,78 @@ export interface Certification {
   url: string;
 }
 
+export interface Project {
+  id: string;
+  title: string;
+  roles: string;
+  client: string;
+  industry: string;
+  year: string;
+  url: string;
+  description: string;
+  problem: string;
+  outcome: string;
+  deliverables: string;
+  tools: string;
+  testimonial: string;
+  sharePermission: string;
+}
+
+export interface ProfessionalProfile {
+  id: string;
+  label: string;
+  headline: string;
+  summary: string;
+  pitchShort: string;
+  pitchMedium: string;
+  pitchLong: string;
+  targetRoles: string;
+}
+
+export interface Service {
+  id: string;
+  name: string;
+  description: string;
+  deliverables: string;
+  turnaround: string;
+  revisions: string;
+  price: string;
+  currency: string;
+  addOns: string;
+  idealClient: string;
+  tools: string;
+  portfolioUrl: string;
+}
+
+export type ApplicationStatus =
+  | 'Saved'
+  | 'Applied'
+  | 'Interviewing'
+  | 'Offer'
+  | 'Rejected'
+  | 'Withdrawn';
+
+export interface Application {
+  id: string;
+  company: string;
+  role: string;
+  platform: string;
+  url: string;
+  appliedDate: string;
+  status: ApplicationStatus;
+  followUpDate: string;
+  notes: string;
+}
+
+export type AnswerCategory = 'Application answer' | 'Proposal' | 'Message';
+
 export interface ApplicationAnswer {
   id: string;
   keywords: string;
+  category: AnswerCategory;
+  shortAnswer: string;
   answer: string;
+  detailedAnswer: string;
 }
 
 export interface Profile {
@@ -99,10 +225,16 @@ export interface Profile {
   work: WorkPreferences;
   experience: Experience[];
   education: Education[];
+  projects: Project[];
   skills: string[];
-  languages: string[];
+  keywords: string[];
+  languages: LanguageSkill[];
   certifications: Certification[];
   answers: ApplicationAnswer[];
+  professionalProfiles: ProfessionalProfile[];
+  activeProfileId: string;
+  services: Service[];
+  applications: Application[];
 }
 
 export interface Settings {
@@ -118,8 +250,12 @@ export interface ProfileStats {
   completeness: number;
   roles: number;
   degrees: number;
+  projects: number;
   skills: number;
+  keywords: number;
   certifications: number;
+  services: number;
+  applications: number;
   missing: string[];
 }
 
@@ -135,4 +271,4 @@ export type FillOptions = {
   showToast?: boolean;
 };
 
-export type RecordKind = 'experience' | 'education' | 'certification' | 'unknown';
+export type RecordKind = 'experience' | 'education' | 'certification' | 'project' | 'unknown';

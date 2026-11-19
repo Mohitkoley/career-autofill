@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { emptyProfile, newEducation, newExperience } from '../src/shared/defaults';
+import { emptyProfile, newEducation, newExperience, newProject } from '../src/shared/defaults';
 import { runAutofill, undoLastFill } from '../src/content/engine';
 import type { Profile } from '../src/shared/types';
 
@@ -31,6 +31,7 @@ function sampleProfile(): Profile {
   profile.work.salaryCurrency = 'INR';
   profile.work.availableDate = '2026-12';
   profile.skills = ['Figma', 'SQL', 'Research'];
+  profile.keywords = ['Kotlin', 'Android', 'ML', 'Application Developer'];
 
   const first = newExperience();
   first.company = 'Northwind';
@@ -47,6 +48,7 @@ function sampleProfile(): Profile {
 
   const degree = newEducation();
   degree.school = 'IIT Bombay';
+  degree.level = 'Graduate';
   degree.degree = 'B.Tech, Computer Science';
   degree.fieldOfStudy = 'Computer Science';
   degree.startDate = '2012-08';
@@ -54,11 +56,37 @@ function sampleProfile(): Profile {
   degree.gpa = '8.5';
   profile.education = [degree];
 
+  profile.projects = [
+    {
+      ...newProject(),
+      id: 'project-1',
+      title: 'Northwind developer launch',
+      roles: 'Product designer, design lead',
+      client: 'Northwind Labs',
+      year: '2024',
+      url: 'https://northwind.example/launch',
+      description: 'A launch campaign and product story for a developer platform.',
+    },
+    {
+      ...newProject(),
+      id: 'project-2',
+      title: 'Acme payout redesign',
+      roles: 'Product designer',
+      client: 'Acme Financial',
+      year: '2020',
+      url: 'https://acme.example/payouts',
+      description: 'A reconciliation workflow redesign for operations teams.',
+    },
+  ];
+
   profile.answers = [
     {
       id: 'answer-1',
       keywords: 'hear about, referral',
+      category: 'Application answer',
+      shortAnswer: '',
       answer: 'A former colleague recommended the role.',
+      detailedAnswer: '',
     },
   ];
   return profile;
@@ -223,6 +251,32 @@ describe('autofill engine', () => {
       'B.Tech, Computer Science',
     );
     expect((document.getElementById('degree2') as HTMLInputElement).value).toBe('Master of Design');
+  });
+
+  it('fills education level dropdowns from the category field', () => {
+    const profile = sampleProfile();
+    profile.education[0].level = 'Postgraduate';
+    profile.education[0].degree = '';
+
+    document.body.innerHTML = `
+      <section>
+        <h2>Education</h2>
+        <label for="level">Highest education</label>
+        <select id="level" name="educationLevel">
+          <option value="">Select</option>
+          <option value="diploma">Diploma</option>
+          <option value="graduate">Graduate</option>
+          <option value="postgraduate">Post Graduate</option>
+          <option value="doctorate">Doctorate</option>
+        </select>
+        <label for="degree">Degree</label>
+        <input id="degree" name="degree" />
+      </section>
+    `;
+    runAutofill(profile, { overwriteExisting: false, showToast: false });
+
+    expect((document.getElementById('level') as HTMLSelectElement).value).toBe('postgraduate');
+    expect((document.getElementById('degree') as HTMLInputElement).value).toBe('');
   });
 
   it('uses a saved custom answer only when every keyword is present', () => {
@@ -426,5 +480,207 @@ describe('current and hometown addresses', () => {
     document.body.innerHTML = `<label for="city">City</label><input id="city" name="city" />`;
     runAutofill(sampleProfile(), { overwriteExisting: false, showToast: false });
     expect((document.getElementById('city') as HTMLInputElement).value).toBe('Mumbai');
+  });
+});
+
+
+describe('project fields', () => {
+  it('fills a project title, roles, client, year, URL, and description', () => {
+    document.title = 'Add a project — Twine';
+    document.body.innerHTML = `
+      <h1>Add a project</h1>
+      <form>
+        <label for="projectTitle">Project title</label>
+        <input id="projectTitle" name="projectTitle" />
+        <label for="projectRoles">Project roles</label>
+        <input id="projectRoles" name="projectRoles" />
+        <label for="projectClient">Client</label>
+        <input id="projectClient" name="projectClient" />
+        <label for="projectYear">Year</label>
+        <input id="projectYear" name="projectYear" />
+        <label for="projectUrl">Project URL</label>
+        <input id="projectUrl" name="projectUrl" />
+        <label for="projectDescription">Description</label>
+        <textarea id="projectDescription" name="projectDescription"></textarea>
+        <label for="projectMedia">Project media</label>
+        <input id="projectMedia" name="projectMedia" type="file" />
+      </form>
+    `;
+    runAutofill(sampleProfile(), { overwriteExisting: false, showToast: false });
+
+    expect((document.getElementById('projectTitle') as HTMLInputElement).value).toBe(
+      'Northwind developer launch',
+    );
+    expect((document.getElementById('projectRoles') as HTMLInputElement).value).toBe(
+      'Product designer, design lead',
+    );
+    expect((document.getElementById('projectClient') as HTMLInputElement).value).toBe(
+      'Northwind Labs',
+    );
+    expect((document.getElementById('projectYear') as HTMLInputElement).value).toBe('2024');
+    expect((document.getElementById('projectUrl') as HTMLInputElement).value).toBe(
+      'https://northwind.example/launch',
+    );
+    expect((document.getElementById('projectDescription') as HTMLTextAreaElement).value).toBe(
+      'A launch campaign and product story for a developer platform.',
+    );
+  });
+
+  it('maps repeated project fields to successive projects', () => {
+    document.title = 'Portfolio projects';
+    document.body.innerHTML = `
+      <h1>Projects</h1>
+      <section>
+        <label for="title1">Project title</label><input id="title1" name="title1" />
+        <label for="desc1">Description</label><textarea id="desc1" name="desc1"></textarea>
+        <label for="roles1">Project roles</label><input id="roles1" name="roles1" />
+      </section>
+      <section>
+        <label for="title2">Project title</label><input id="title2" name="title2" />
+        <label for="desc2">Description</label><textarea id="desc2" name="desc2"></textarea>
+        <label for="roles2">Project roles</label><input id="roles2" name="roles2" />
+      </section>
+    `;
+    runAutofill(sampleProfile(), { overwriteExisting: false, showToast: false });
+
+    expect((document.getElementById('title1') as HTMLInputElement).value).toBe(
+      'Northwind developer launch',
+    );
+    expect((document.getElementById('title2') as HTMLInputElement).value).toBe(
+      'Acme payout redesign',
+    );
+    expect((document.getElementById('desc2') as HTMLTextAreaElement).value).toBe(
+      'A reconciliation workflow redesign for operations teams.',
+    );
+    expect((document.getElementById('roles2') as HTMLInputElement).value).toBe(
+      'Product designer',
+    );
+  });
+});
+
+describe('project context without a page heading', () => {
+  it('treats a page with project fields as a project form', () => {
+    document.title = '';
+    document.body.innerHTML = `
+      <label for="pt">Project title</label><input id="pt" name="pt" />
+      <label for="pd">Description</label><textarea id="pd" name="pd"></textarea>
+    `;
+    runAutofill(sampleProfile(), { overwriteExisting: false, showToast: false });
+    expect((document.getElementById('pt') as HTMLInputElement).value).toBe(
+      'Northwind developer launch',
+    );
+    expect((document.getElementById('pd') as HTMLTextAreaElement).value).toBe(
+      'A launch campaign and product story for a developer platform.',
+    );
+  });
+});
+
+
+describe('keywords', () => {
+  it('fills keyword, tag, specialty and combined fields separately from skills', () => {
+    document.body.innerHTML = `
+      <label for="skills">Skills</label>
+      <textarea id="skills" name="skills"></textarea>
+      <label for="keywords">Keywords</label>
+      <textarea id="keywords" name="keywords"></textarea>
+      <label for="combined">Skills &amp; keywords</label>
+      <textarea id="combined" name="combined"></textarea>
+      <label for="tags">Tags</label>
+      <input id="tags" name="tags" />
+      <label for="specialties">Specialties</label>
+      <input id="specialties" name="specialties" />
+    `;
+    runAutofill(sampleProfile(), { overwriteExisting: false, showToast: false });
+
+    expect((document.getElementById('skills') as HTMLTextAreaElement).value).toBe(
+      'Figma, SQL, Research',
+    );
+    expect((document.getElementById('keywords') as HTMLTextAreaElement).value).toBe(
+      'Kotlin, Android, ML, Application Developer',
+    );
+    expect((document.getElementById('combined') as HTMLTextAreaElement).value).toBe(
+      'Figma, SQL, Research, Kotlin, Android, ML, Application Developer',
+    );
+    expect((document.getElementById('tags') as HTMLInputElement).value).toBe(
+      'Kotlin, Android, ML, Application Developer',
+    );
+    expect((document.getElementById('specialties') as HTMLInputElement).value).toBe(
+      'Kotlin, Android, ML, Application Developer',
+    );
+  });
+});
+
+describe('country-aware eligibility and rates', () => {
+  it('uses country-specific authorisation and salary instead of the India defaults', () => {
+    const profile = sampleProfile();
+    profile.work.authorizedToWork = 'yes';
+    profile.work.sponsorshipRequired = 'no';
+    profile.work.desiredSalary = '2400000';
+    profile.work.salaryCurrency = 'INR';
+    profile.work.workAuthorizations = [
+      {
+        id: 'auth-de',
+        country: 'Germany',
+        status: 'requires_sponsorship',
+        roleType: 'Full-time',
+        visaType: 'EU Blue Card',
+        visaStatus: 'Not yet applied',
+        expiry: '2027-06',
+        notes: '',
+      },
+    ];
+    profile.work.salaryExpectations = [
+      {
+        id: 'sal-uk',
+        country: 'United Kingdom',
+        amount: '65000',
+        currency: 'GBP',
+        period: 'Annual',
+        basis: 'Gross',
+      },
+    ];
+    profile.languages = [
+      {
+        id: 'lang-en',
+        language: 'English',
+        cefr: 'C1',
+        testType: 'IELTS',
+        testScore: '7.5',
+      },
+    ];
+
+    document.body.innerHTML = `
+      <label for="auth-de">Are you authorised to work in Germany?</label>
+      <select id="auth-de" name="authorizedGermany">
+        <option value="">Select</option>
+        <option value="yes">Yes</option>
+        <option value="no">No</option>
+      </select>
+      <label for="sponsor-de">Will you require visa sponsorship in Germany?</label>
+      <select id="sponsor-de" name="sponsorshipGermany">
+        <option value="">Select</option>
+        <option value="yes">Yes</option>
+        <option value="no">No</option>
+      </select>
+      <label for="visa-type">Visa type</label>
+      <input id="visa-type" name="visaType" />
+      <label for="salary-uk">Desired salary in the United Kingdom</label>
+      <input id="salary-uk" name="desiredSalaryUk" />
+      <label for="currency-uk">Salary currency</label>
+      <input id="currency-uk" name="salaryCurrency" />
+      <label for="languages">Languages</label>
+      <input id="languages" name="languages" />
+    `;
+
+    runAutofill(profile, { overwriteExisting: false, showToast: false });
+
+    expect((document.getElementById('auth-de') as HTMLSelectElement).value).toBe('no');
+    expect((document.getElementById('sponsor-de') as HTMLSelectElement).value).toBe('yes');
+    expect((document.getElementById('visa-type') as HTMLInputElement).value).toBe('EU Blue Card');
+    expect((document.getElementById('salary-uk') as HTMLInputElement).value).toBe('65000');
+    expect((document.getElementById('currency-uk') as HTMLInputElement).value).toBe('GBP');
+    expect((document.getElementById('languages') as HTMLInputElement).value).toBe(
+      'English — C1 — IELTS 7.5',
+    );
   });
 });

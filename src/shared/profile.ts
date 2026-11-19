@@ -1,4 +1,33 @@
-import type { Education, Experience, Profile, ProfileStats } from './types';
+import type {
+  Education,
+  Experience,
+  LanguageSkill,
+  ProfessionalProfile,
+  Profile,
+  ProfileStats,
+  Project,
+} from './types';
+
+export function formatLanguageSkill(entry: LanguageSkill): string {
+  const parts = [entry.language.trim()].filter(Boolean);
+  if (entry.cefr.trim()) parts.push(entry.cefr.trim());
+  if (entry.testType.trim() && entry.testScore.trim()) {
+    parts.push(`${entry.testType.trim()} ${entry.testScore.trim()}`);
+  } else if (entry.testType.trim()) {
+    parts.push(entry.testType.trim());
+  } else if (entry.testScore.trim()) {
+    parts.push(entry.testScore.trim());
+  }
+  return parts.join(' — ');
+}
+
+export function formatLanguages(entries: LanguageSkill[]): string {
+  return entries.map(formatLanguageSkill).filter(Boolean).join(', ');
+}
+
+export function usableLanguages(profile: Profile): LanguageSkill[] {
+  return profile.languages.filter((entry) => entry.language.trim());
+}
 
 export function fullName(profile: Profile): string {
   return [profile.basics.firstName, profile.basics.middleName, profile.basics.lastName]
@@ -32,6 +61,7 @@ export function usableEducation(profile: Profile): Education[] {
   return profile.education.filter(
     (entry) =>
       entry.school.trim() ||
+      entry.level.trim() ||
       entry.degree.trim() ||
       entry.fieldOfStudy.trim() ||
       entry.description.trim() ||
@@ -43,6 +73,28 @@ export function usableEducation(profile: Profile): Education[] {
 export function usableCertifications(profile: Profile): Profile['certifications'] {
   return profile.certifications.filter(
     (entry) => entry.name.trim() || entry.issuer.trim() || entry.credentialId.trim() || entry.url.trim(),
+  );
+}
+
+export function activeProfessionalProfile(profile: Profile): ProfessionalProfile | undefined {
+  return profile.professionalProfiles.find((variant) => variant.id === profile.activeProfileId);
+}
+
+export function usableServices(profile: Profile): Profile['services'] {
+  return profile.services.filter(
+    (service) => service.name.trim() || service.description.trim() || service.deliverables.trim(),
+  );
+}
+
+export function usableProjects(profile: Profile): Project[] {
+  return profile.projects.filter(
+    (project) =>
+      project.title.trim() ||
+      project.roles.trim() ||
+      project.client.trim() ||
+      project.year.trim() ||
+      project.url.trim() ||
+      project.description.trim(),
   );
 }
 
@@ -72,7 +124,8 @@ export function hasCareerData(profile: Profile): boolean {
       basics.phone ||
       basics.headline ||
       usableExperience(profile).length ||
-      usableEducation(profile).length,
+      usableEducation(profile).length ||
+      usableProjects(profile).length,
   );
 }
 
@@ -86,7 +139,9 @@ export function profileStats(profile: Profile): ProfileStats {
     { done: Boolean(profile.work.currentCompany || usableExperience(profile).length), missing: 'a current role' },
     { done: usableExperience(profile).length > 0, missing: 'work experience' },
     { done: usableEducation(profile).length > 0, missing: 'education' },
+    { done: usableProjects(profile).length > 0, missing: 'a project' },
     { done: profile.skills.length > 0, missing: 'skills' },
+    { done: profile.keywords.length > 0, missing: 'profile keywords' },
     { done: Boolean(profile.links.linkedin || profile.links.portfolio || profile.links.website), missing: 'a professional link' },
     { done: Boolean(profile.work.authorizedToWork), missing: 'work authorisation' },
     { done: Boolean(profile.basics.address.city && profile.basics.address.country), missing: 'your current location' },
@@ -100,8 +155,12 @@ export function profileStats(profile: Profile): ProfileStats {
     completeness,
     roles: usableExperience(profile).length,
     degrees: usableEducation(profile).length,
+    projects: usableProjects(profile).length,
     skills: profile.skills.length,
+    keywords: profile.keywords.length,
     certifications: usableCertifications(profile).length,
+    services: usableServices(profile).length,
+    applications: profile.applications.length,
     missing: checks.filter((check) => !check.done).map((check) => check.missing).slice(0, 3),
   };
 }
