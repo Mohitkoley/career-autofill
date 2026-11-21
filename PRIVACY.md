@@ -20,6 +20,12 @@ When you import a résumé, the file is read inside the extension tab. The file 
 
 Fieldnote does not collect analytics, telemetry, crash reports, or browsing history.
 
+## Optional AI providers
+
+If you enable AI assist and add an OpenAI-compatible provider, Fieldnote may send a compact copy of your career record plus the labels of empty form fields to that provider so it can suggest values for leftover fields. API keys are stored in Chrome local storage on your device and are not synced. Rule-based fill still runs first; AI assist is opt-in and only uses the active provider you configured.
+
+Provider-specific retention rules still apply. For example, Gödel Machines free keys retain prompts and completions; their paid keys advertise zero data retention. Prefer a paid or zero-retention key when sending career details.
+
 ## What Fieldnote deliberately skips
 
 Fieldnote does not fill:
@@ -32,7 +38,7 @@ Fieldnote does not fill:
 
 ## Sharing
 
-Fieldnote does not sell, rent, or share personal data. There is no third-party SDK and no remote API call in the extension.
+Fieldnote does not sell, rent, or share personal data. There is no third-party SDK. The only remote API calls are those you opt into by configuring an AI provider.
 
 Chrome itself may process synced data according to Google's terms and your Chrome Sync settings.
 
@@ -45,11 +51,12 @@ Chrome itself may process synced data according to Google's terms and your Chrom
 
 ## Permissions
 
-- `storage` — save the career record in Chrome Sync.
+- `storage` — save the career record in Chrome Sync and AI provider settings locally.
 - `scripting` — run the fill engine in the current tab when you ask.
 - `activeTab` — grant temporary access to the tab whose Fieldnote action you clicked.
+- Optional host access — requested only when you add or test an AI provider URL.
 
-Fieldnote has no persistent host permissions and does not run on pages in the background.
+Fieldnote does not run on pages in the background.
 
 ## Contact
 

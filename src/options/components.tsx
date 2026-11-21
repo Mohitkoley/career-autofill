@@ -46,7 +46,7 @@ interface TextFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  type?: 'text' | 'email' | 'tel' | 'url' | 'month' | 'date' | 'number';
+  type?: 'text' | 'email' | 'tel' | 'url' | 'month' | 'date' | 'number' | 'password';
   placeholder?: string;
   autoComplete?: string;
   optional?: boolean;

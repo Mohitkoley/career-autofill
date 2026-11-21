@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light dark;
   --paper: #f5f0e5;
   --paper-raised: #fbf8f1;
   --paper-deep: #ede6d7;
@@ -10,18 +11,76 @@
   --forest: #17372d;
   --forest-light: #234b3e;
   --forest-pale: #dce5dc;
+  /** Forest used as text/icon on paper (links, counts). */
+  --forest-ink: #17372d;
   --accent: #d95735;
   --accent-deep: #a83b21;
   --accent-pale: #f4d8cb;
   --cream: #f7f2e8;
   --success: #2f6a51;
   --danger: #9f3524;
+  --danger-pale: #f3ded6;
+  --danger-ink: #722617;
+  --optional: #76817a;
+  --focus-fill: #fffdf8;
+  --focus-ring: rgba(23, 55, 45, 0.12);
+  --chip-wash: rgba(23, 55, 45, 0.07);
+  --chip-wash-strong: rgba(23, 55, 45, 0.08);
+  --rail-muted: #9db0a6;
+  --rail-soft: #becbc4;
+  --rail-dim: #a9bbb1;
+  --rail-faint: #9aada2;
+  --rail-track: #c7d8cb;
+  --rail-wash: rgba(247, 242, 232, 0.07);
+  --rail-wash-strong: rgba(247, 242, 232, 0.14);
+  --rail-rule: rgba(247, 242, 232, 0.13);
   --shadow-soft: 0 18px 45px rgba(39, 37, 29, 0.09), 0 2px 7px rgba(39, 37, 29, 0.05);
   --font-sans: 'Instrument Sans Variable', 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-serif: 'Newsreader Variable', 'Newsreader', Georgia, 'Times New Roman', serif;
   --radius-sm: 7px;
   --radius-md: 10px;
   --radius-lg: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121916;
+    --paper-raised: #1c2622;
+    --paper-deep: #0d1311;
+    --ink: #eef2ee;
+    --ink-soft: #d5ddd8;
+    --ink-muted: #b4c0b9;
+    --line: #2f3c36;
+    --line-strong: #4a5a52;
+    /* Surfaces: mid green so Fill buttons read against dark paper */
+    --forest: #2f5646;
+    --forest-light: #3d6d59;
+    --forest-pale: #1e2e28;
+    /* Text/icons on paper — never as dark as the background */
+    --forest-ink: #9dceb3;
+    --accent: #e06a48;
+    --accent-deep: #f3a288;
+    --accent-pale: #3a241c;
+    --cream: #f0ebe0;
+    --success: #6fba92;
+    --danger: #e88374;
+    --danger-pale: #3a221c;
+    --danger-ink: #f3c2b8;
+    --optional: #a3aea7;
+    --focus-fill: #24312c;
+    --focus-ring: rgba(238, 242, 238, 0.16);
+    --chip-wash: rgba(238, 242, 238, 0.08);
+    --chip-wash-strong: rgba(238, 242, 238, 0.11);
+    --rail-muted: #a8b9af;
+    --rail-soft: #c5d2cb;
+    --rail-dim: #b3c2ba;
+    --rail-faint: #a0b1a7;
+    --rail-track: #4a6759;
+    --rail-wash: rgba(247, 242, 232, 0.08);
+    --rail-wash-strong: rgba(247, 242, 232, 0.15);
+    --rail-rule: rgba(247, 242, 232, 0.14);
+    --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.45), 0 2px 7px rgba(0, 0, 0, 0.3);
+  }
 }
 
 *,
@@ -176,7 +235,7 @@ h3 {
 }
 
 .fn-button--quiet:hover {
-  background: rgba(23, 55, 45, 0.06);
+  background: var(--chip-wash);
 }
 
 .fn-button--danger {
@@ -184,7 +243,7 @@ h3 {
 }
 
 .fn-button--danger:hover {
-  background: rgba(159, 53, 36, 0.08);
+  background: var(--danger-pale);
 }
 
 .fn-button--large {
@@ -210,12 +269,12 @@ h3 {
 }
 
 .fn-icon-button:hover {
-  background: rgba(23, 55, 45, 0.07);
+  background: var(--chip-wash);
   color: var(--ink);
 }
 
 .fn-icon-button--danger:hover {
-  background: rgba(159, 53, 36, 0.08);
+  background: var(--danger-pale);
   color: var(--danger);
 }
 
@@ -289,7 +348,7 @@ h3 {
 
 .fn-input::placeholder,
 .fn-textarea::placeholder {
-  color: #76817a;
+  color: var(--optional);
   opacity: 1;
 }
 
@@ -304,8 +363,8 @@ h3 {
 .fn-textarea:focus {
   outline: none;
   border-color: var(--forest-light);
-  background-color: #fffdf8;
-  box-shadow: 0 0 0 3px rgba(23, 55, 45, 0.12);
+  background-color: var(--focus-fill);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .fn-field--invalid .fn-input,

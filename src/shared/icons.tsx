@@ -32,14 +32,14 @@ export function LogoMark({ size = 28, inverted = false }: { size?: number; inver
       aria-hidden="true"
       focusable="false"
     >
-      <rect width="32" height="32" rx="8.5" fill={inverted ? '#F7F2E8' : 'currentColor'} />
+      <rect width="32" height="32" rx="8.5" fill={inverted ? 'var(--cream)' : 'currentColor'} />
       <path
         d="M11 8.5h11M11 8.5v15M11 15.5h8"
-        stroke={inverted ? '#17372D' : '#F7F2E8'}
+        stroke={inverted ? 'var(--forest)' : 'var(--cream)'}
         strokeWidth="2.3"
         strokeLinecap="square"
       />
-      <path d="M11 23.5h5" stroke="#D95735" strokeWidth="2.3" strokeLinecap="square" />
+      <path d="M11 23.5h5" stroke="var(--accent)" strokeWidth="2.3" strokeLinecap="square" />
     </svg>
   );
 }

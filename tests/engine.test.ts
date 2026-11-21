@@ -374,6 +374,70 @@ describe('current position fallback', () => {
       'Independent Designer',
     );
   });
+
+  it('fills email, company, designation, years and notice when labels are not wired with for=', () => {
+    document.body.innerHTML = `
+      <section>
+        <h2>Personal Information</h2>
+        <div>
+          <div>Email Address *</div>
+          <input id="email" placeholder="you@example.com" />
+        </div>
+        <div>
+          <div>Phone Number</div>
+          <input id="phone" placeholder="+91 00000 00000" />
+        </div>
+      </section>
+      <section>
+        <h2>Work Experience</h2>
+        <div>
+          <div>Total Experience (in years)</div>
+          <select id="years">
+            <option value="">— Select —</option>
+            <option value="0-1">0-1</option>
+            <option value="1-3">1-3</option>
+            <option value="3-5">3-5</option>
+            <option value="5-8">5-8</option>
+            <option value="8+">8+</option>
+          </select>
+        </div>
+        <div>
+          <div>Current Company</div>
+          <input id="company" placeholder="e.g. Acme Corp" />
+        </div>
+        <div>
+          <div>Current Designation</div>
+          <input id="title" placeholder="e.g. Software Developer" />
+        </div>
+        <div>
+          <div>Notice Period</div>
+          <select id="notice">
+            <option value="">— Select —</option>
+            <option value="immediate">Immediate</option>
+            <option value="15">15 days</option>
+            <option value="30">30 days</option>
+            <option value="60">60 days</option>
+            <option value="90">90 days</option>
+          </select>
+        </div>
+      </section>
+    `;
+    const profile = sampleProfile();
+    profile.work.currentCompany = 'Northwind';
+    profile.work.currentTitle = 'Senior Product Designer';
+    profile.work.totalYearsExperience = '5';
+    profile.work.noticePeriod = '30 days';
+    profile.experience = [];
+    runAutofill(profile, { overwriteExisting: false, showToast: false });
+
+    expect((document.getElementById('email') as HTMLInputElement).value).toBe('mohit@example.com');
+    expect((document.getElementById('company') as HTMLInputElement).value).toBe('Northwind');
+    expect((document.getElementById('title') as HTMLInputElement).value).toBe(
+      'Senior Product Designer',
+    );
+    expect((document.getElementById('years') as HTMLSelectElement).value).toBe('5-8');
+    expect((document.getElementById('notice') as HTMLSelectElement).value).toBe('30');
+  });
 });
 
 describe('concatenated field names', () => {

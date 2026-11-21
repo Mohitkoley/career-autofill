@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, LogoMark, Lock, Settings as SettingsIcon } from '../shared/icons';
+import { activeProvider, defaultAiSettings } from '../shared/ai/defaults';
+import { fillRemainingFieldsWithAi } from '../shared/ai/fillRemaining';
+import type { AiFieldFill, AiFieldTarget, AiSettings } from '../shared/ai/types';
 import { defaultSettings } from '../shared/defaults';
+import { ArrowRight, Check, LogoMark, Lock, Settings as SettingsIcon } from '../shared/icons';
 import { currentCompany, currentTitle, displayName, profileStats } from '../shared/profile';
-import { loadProfile, loadSettings, saveSettings } from '../shared/storage';
+import { loadAiSettings, loadProfile, loadSettings, saveSettings } from '../shared/storage';
 import type { FillOutcome, Profile, Settings } from '../shared/types';
 
 type PageContext = {
@@ -16,9 +19,20 @@ type PageContext = {
 type FillState =
   | { status: 'idle' }
   | { status: 'filling' }
-  | { status: 'done'; outcome: FillOutcome }
+  | { status: 'done'; outcome: FillOutcome; aiNote?: string }
   | { status: 'error'; message: string }
   | { status: 'undone' };
+
+type FieldnoteApi = {
+  fill: (profile: Profile, options: Settings & { showToast: boolean }) => FillOutcome;
+  listAiTargets: (overwriteExisting: boolean) => AiFieldTarget[];
+  applyAiFills: (
+    fills: AiFieldFill[],
+    overwriteExisting: boolean,
+    showToast?: boolean,
+  ) => FillOutcome;
+  undo: () => boolean;
+};
 
 const PREVIEW_PAGE: PageContext = {
   id: null,
@@ -32,12 +46,28 @@ function extensionAvailable(): boolean {
   return typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id);
 }
 
-function openOptions(): void {
-  if (extensionAvailable() && chrome.runtime.openOptionsPage) {
-    void chrome.runtime.openOptionsPage();
-    return;
+function openOptions(hash = ''): void {
+  const suffix = hash ? `#${hash}` : '';
+  if (extensionAvailable() && chrome.runtime?.getURL) {
+    if (hash && chrome.tabs?.create) {
+      void chrome.tabs.create({ url: chrome.runtime.getURL(`options.html${suffix}`) });
+      return;
+    }
+    if (chrome.runtime.openOptionsPage) {
+      void chrome.runtime.openOptionsPage();
+      return;
+    }
   }
-  window.open('./options.html', '_blank', 'noopener');
+  window.open(`./options.html${suffix}`, '_blank', 'noopener');
+}
+
+function mergeOutcomes(left: FillOutcome, right: FillOutcome): FillOutcome {
+  return {
+    filled: left.filled + right.filled,
+    skipped: left.skipped + right.skipped,
+    fields: Array.from(new Set([...left.fields, ...right.fields])),
+    categories: Array.from(new Set([...left.categories, ...right.categories])),
+  };
 }
 
 function isSupportedUrl(url: string): boolean {
@@ -68,6 +98,41 @@ async function getPageContext(): Promise<PageContext> {
   }
 }
 
+async function injectContent(tabId: number): Promise<void> {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      files: ['content.js'],
+    });
+  } catch {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['content.js'],
+    });
+  }
+}
+
+async function withFrames<T>(
+  tabId: number,
+  args: unknown[],
+  func: (...fnArgs: never[]) => T,
+): Promise<T[]> {
+  const run = (allFrames: boolean) =>
+    chrome.scripting.executeScript({
+      target: allFrames ? { tabId, allFrames: true } : { tabId },
+      args: args as never[],
+      func: func as (...fnArgs: never[]) => T,
+    });
+
+  let execution;
+  try {
+    execution = await run(true);
+  } catch {
+    execution = await run(false);
+  }
+  return execution.map((entry) => entry.result as T).filter((entry) => entry != null);
+}
+
 async function runFill(
   page: PageContext,
   profile: Profile,
@@ -77,58 +142,98 @@ async function runFill(
     throw new Error('Fieldnote can only fill a live browser tab.');
   }
 
-  const injectOptions = {
-    target: { tabId: page.id, allFrames: true },
-    files: ['content.js'],
-  };
+  await injectContent(page.id);
 
-  try {
-    await chrome.scripting.executeScript(injectOptions);
-  } catch {
-    await chrome.scripting.executeScript({
-      target: { tabId: page.id },
-      files: ['content.js'],
-    });
-  }
+  const outcomes = await withFrames<FillOutcome | null>(
+    page.id,
+    [profile, { overwriteExisting: settings.overwriteExisting, showToast: true }],
+    (profileArg: Profile, optionsArg: Settings & { showToast: boolean }) => {
+      const holder = globalThis as unknown as { __fieldnote?: FieldnoteApi };
+      return holder.__fieldnote?.fill(profileArg, optionsArg) ?? null;
+    },
+  );
 
-  const runInFrames = (allFrames: boolean) =>
-    chrome.scripting.executeScript({
-      target: allFrames ? { tabId: page.id!, allFrames: true } : { tabId: page.id! },
-      args: [profile, { overwriteExisting: settings.overwriteExisting, showToast: true }],
-      func: (profileArg: Profile, optionsArg: Settings & { showToast: boolean }) => {
-        const holder = globalThis as unknown as {
-          __fieldnote?: {
-            fill: (profile: Profile, options: typeof optionsArg) => FillOutcome;
-          };
-        };
-        return holder.__fieldnote?.fill(profileArg, optionsArg) ?? null;
-      },
-    });
-
-  let execution;
-  try {
-    execution = await runInFrames(true);
-  } catch {
-    execution = await runInFrames(false);
-  }
-
-  const outcomes = execution
-    .map((entry) => entry.result)
-    .filter((entry): entry is FillOutcome => Boolean(entry));
-
-  if (outcomes.length === 0) {
+  const usable = outcomes.filter((entry): entry is FillOutcome => Boolean(entry));
+  if (usable.length === 0) {
     throw new Error('The page did not expose any fields Fieldnote could read.');
   }
 
-  return outcomes.reduce<FillOutcome>(
-    (total, outcome) => ({
-      filled: total.filled + outcome.filled,
-      skipped: total.skipped + outcome.skipped,
-      fields: Array.from(new Set([...total.fields, ...outcome.fields])),
-      categories: Array.from(new Set([...total.categories, ...outcome.categories])),
-    }),
+  return usable.reduce<FillOutcome>(
+    (total, outcome) => mergeOutcomes(total, outcome),
     { filled: 0, skipped: 0, fields: [], categories: [] },
   );
+}
+
+async function runAiAssist(
+  page: PageContext,
+  profile: Profile,
+  settings: Settings,
+  aiSettings: AiSettings,
+): Promise<{ outcome: FillOutcome; note: string } | null> {
+  if (!page.id || !chrome.scripting) return null;
+  const provider = activeProvider(aiSettings);
+  if (!provider || !aiSettings.fillRemainingFields) return null;
+
+  await injectContent(page.id);
+
+  const targetLists = await withFrames<AiFieldTarget[]>(
+    page.id,
+    [settings.overwriteExisting],
+    (overwriteExisting: boolean) => {
+      const holder = globalThis as unknown as { __fieldnote?: FieldnoteApi };
+      return holder.__fieldnote?.listAiTargets(overwriteExisting) ?? [];
+    },
+  );
+
+  // Prefer the frame with the most remaining fields (usually the main application form).
+  const fields = targetLists.reduce<AiFieldTarget[]>(
+    (best, list) => (list.length > best.length ? list : best),
+    [],
+  );
+  if (fields.length === 0) {
+    return {
+      outcome: { filled: 0, skipped: 0, fields: [], categories: [] },
+      note: 'AI assist found no empty fields left.',
+    };
+  }
+
+  const result = await fillRemainingFieldsWithAi({
+    provider,
+    profile,
+    fields,
+    page: { host: page.host, title: page.title },
+  });
+
+  if (result.fills.length === 0) {
+    const preview = result.rawPreview?.replace(/\s+/g, ' ').trim();
+    return {
+      outcome: { filled: 0, skipped: 0, fields: [], categories: ['AI assist'] },
+      note: preview
+        ? `${provider.name} responded, but Fieldnote could not use it for the remaining fields.`
+        : `${provider.name} returned no values for the remaining fields. Try Fill now again, or save an Answers entry for this question.`,
+    };
+  }
+
+  const applyOutcomes = await withFrames<FillOutcome | null>(
+    page.id,
+    [result.fills, settings.overwriteExisting, true],
+    (fills: AiFieldFill[], overwriteExisting: boolean, showToast: boolean) => {
+      const holder = globalThis as unknown as { __fieldnote?: FieldnoteApi };
+      return holder.__fieldnote?.applyAiFills(fills, overwriteExisting, showToast) ?? null;
+    },
+  );
+
+  const outcome = applyOutcomes
+    .filter((entry): entry is FillOutcome => Boolean(entry))
+    .reduce<FillOutcome>(
+      (total, item) => mergeOutcomes(total, item),
+      { filled: 0, skipped: 0, fields: [], categories: [] },
+    );
+
+  return {
+    outcome,
+    note: `AI assist via ${result.providerName} mapped ${outcome.filled} more field${outcome.filled === 1 ? '' : 's'}.`,
+  };
 }
 
 async function runUndo(page: PageContext): Promise<void> {
@@ -162,6 +267,7 @@ function errorForFill(error: unknown): string {
 export function Popup() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [settings, setSettings] = useState<Settings>(defaultSettings);
+  const [aiSettings, setAiSettings] = useState<AiSettings>(defaultAiSettings);
   const [page, setPage] = useState<PageContext | null>(null);
   const [fillState, setFillState] = useState<FillState>({ status: 'idle' });
   const [loadError, setLoadError] = useState('');
@@ -169,11 +275,12 @@ export function Popup() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([loadProfile(), loadSettings(), getPageContext()])
-      .then(([stored, storedSettings, pageContext]) => {
+    Promise.all([loadProfile(), loadSettings(), loadAiSettings(), getPageContext()])
+      .then(([stored, storedSettings, storedAi, pageContext]) => {
         if (cancelled) return;
         setProfile(stored.profile);
         setSettings(storedSettings);
+        setAiSettings(storedAi);
         setPage(pageContext);
         setReady(true);
       })
@@ -190,9 +297,10 @@ export function Popup() {
   const stats = useMemo(() => (profile ? profileStats(profile) : null), [profile]);
   const hasProfile = Boolean(profile && (profile.basics.firstName || profile.basics.email));
   const activeProfile = profile && hasProfile ? profile : null;
+  const aiReady = Boolean(activeProvider(aiSettings));
 
-  async function toggleOverwrite(next: boolean) {
-    const updated = { ...settings, overwriteExisting: next };
+  async function patchSettings(patch: Partial<Settings>) {
+    const updated = { ...settings, ...patch };
     setSettings(updated);
     try {
       await saveSettings(updated);
@@ -217,8 +325,25 @@ export function Popup() {
     }
     setFillState({ status: 'filling' });
     try {
-      const outcome = await runFill(page, profile, settings);
-      setFillState({ status: 'done', outcome });
+      let outcome = await runFill(page, profile, settings);
+      let aiNote: string | undefined;
+      if (settings.useAiAssist && aiReady) {
+        try {
+          const aiResult = await runAiAssist(page, profile, settings, aiSettings);
+          if (aiResult) {
+            outcome = mergeOutcomes(outcome, aiResult.outcome);
+            aiNote = aiResult.note;
+          }
+        } catch (aiError) {
+          aiNote =
+            aiError instanceof Error
+              ? `Rule fill finished. AI assist failed: ${aiError.message}`
+              : 'Rule fill finished. AI assist failed.';
+        }
+      } else if (settings.useAiAssist && !aiReady) {
+        aiNote = 'AI assist is on, but no ready provider was found. Add one under AI providers.';
+      }
+      setFillState({ status: 'done', outcome, aiNote });
     } catch (error) {
       setFillState({ status: 'error', message: errorForFill(error) });
     }
@@ -257,7 +382,7 @@ export function Popup() {
         <button
           type="button"
           className="fn-icon-button"
-          onClick={openOptions}
+          onClick={() => openOptions()}
           aria-label="Open career record settings"
           title="Career record"
         >
@@ -270,7 +395,7 @@ export function Popup() {
           <section className="popup__empty" aria-live="polite">
             <h1>We could not open your record.</h1>
             <p>{loadError}</p>
-            <button type="button" className="fn-button fn-button--primary" onClick={openOptions}>
+            <button type="button" className="fn-button fn-button--primary" onClick={() => openOptions()}>
               Open settings
             </button>
           </section>
@@ -287,7 +412,7 @@ export function Popup() {
               </p>
             </section>
             <section className="popup__empty">
-              <button type="button" className="fn-button fn-button--primary fn-button--large popup__wide" onClick={openOptions}>
+              <button type="button" className="fn-button fn-button--primary fn-button--large popup__wide" onClick={() => openOptions()}>
                 Build your career record
                 <ArrowRight size={17} />
               </button>
@@ -341,10 +466,32 @@ export function Popup() {
                 <input
                   type="checkbox"
                   checked={settings.overwriteExisting}
-                  onChange={(event) => void toggleOverwrite(event.target.checked)}
+                  onChange={(event) => void patchSettings({ overwriteExisting: event.target.checked })}
                 />
                 <span>Replace values already on the page</span>
               </label>
+              <label className="check-line">
+                <input
+                  type="checkbox"
+                  checked={settings.useAiAssist}
+                  onChange={(event) => void patchSettings({ useAiAssist: event.target.checked })}
+                />
+                <span>
+                  Use AI assist for remaining fields
+                  {aiReady ? '' : ' (add a provider first)'}
+                </span>
+              </label>
+              {!aiReady && (
+                <button
+                  type="button"
+                  className="record__edit"
+                  onClick={() => openOptions('ai')}
+                  style={{ marginTop: 4 }}
+                >
+                  Configure AI providers
+                  <ArrowRight size={15} />
+                </button>
+              )}
             </section>
 
             {fillState.status === 'error' && (
@@ -362,11 +509,13 @@ export function Popup() {
                       {fillState.outcome.filled === 1 ? 'field filled' : 'fields filled'}
                     </p>
                     <p className="fill-result__note">
-                      {fillState.outcome.filled === 0
-                        ? fillState.outcome.skipped > 0
-                          ? 'Nothing empty to fill. Existing answers were left alone.'
-                          : 'No matching fields found on this page.'
-                        : 'Review everything before you submit.'}
+                      {fillState.aiNote
+                        ? fillState.aiNote
+                        : fillState.outcome.filled === 0
+                          ? fillState.outcome.skipped > 0
+                            ? 'Nothing empty to fill. Existing answers were left alone.'
+                            : 'No matching fields found on this page.'
+                          : 'Review everything before you submit.'}
                     </p>
                   </div>
                   {fillState.outcome.filled > 0 && (
@@ -448,7 +597,7 @@ export function Popup() {
                   <span>{stats.completeness}% complete</span>
                 </div>
               )}
-              <button type="button" className="record__edit" onClick={openOptions}>
+              <button type="button" className="record__edit" onClick={() => openOptions()}>
                 Edit career record
                 <ArrowRight size={15} />
               </button>

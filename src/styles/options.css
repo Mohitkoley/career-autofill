@@ -63,7 +63,7 @@ body {
 }
 
 .rail__descriptor {
-  color: #9db0a6;
+  color: var(--rail-muted);
   font-size: 10px;
   font-weight: 550;
   letter-spacing: 0.08em;
@@ -88,7 +88,7 @@ body {
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #becbc4;
+  color: var(--rail-soft);
   font-size: 13px;
   font-weight: 520;
   text-align: left;
@@ -98,12 +98,12 @@ body {
 }
 
 .rail__link svg {
-  color: #a9bbb1;
+  color: var(--rail-dim);
   transition: color 140ms ease;
 }
 
 .rail__link:hover {
-  background: rgba(247, 242, 232, 0.07);
+  background: var(--rail-wash);
   color: var(--cream);
 }
 
@@ -124,7 +124,7 @@ body {
 
 .rail__meta {
   min-width: 18px;
-  color: #a9bbb1;
+  color: var(--rail-dim);
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -140,7 +140,7 @@ body {
   gap: 15px;
   margin-top: auto;
   padding: 20px 9px 0;
-  border-top: 1px solid rgba(247, 242, 232, 0.13);
+  border-top: 1px solid var(--rail-rule);
 }
 
 .rail__strength {
@@ -154,7 +154,7 @@ body {
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  color: #a9bbb1;
+  color: var(--rail-dim);
   font-size: 10.5px;
 }
 
@@ -170,19 +170,19 @@ body {
   height: 3px;
   overflow: hidden;
   border-radius: 2px;
-  background: rgba(247, 242, 232, 0.14);
+  background: var(--rail-wash-strong);
 }
 
 .rail__strength-bar span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #c7d8cb;
+  background: var(--rail-track);
   transition: width 260ms ease-out;
 }
 
 .rail__strength p {
-  color: #a9bbb1;
+  color: var(--rail-dim);
   font-size: 10px;
   line-height: 1.4;
 }
@@ -191,7 +191,7 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  color: #a9bbb1;
+  color: var(--rail-dim);
   font-size: 9.5px;
   line-height: 1.45;
 }
@@ -202,7 +202,7 @@ body {
 }
 
 .rail__version {
-  color: #9aada2;
+  color: var(--rail-faint);
   font-size: 9px;
   letter-spacing: 0.05em;
 }
@@ -307,13 +307,13 @@ body {
 }
 
 .banner--error {
-  background: #f3ded6;
-  color: #722617;
+  background: var(--danger-pale);
+  color: var(--danger-ink);
 }
 
 .banner--notice {
   background: var(--forest-pale);
-  color: var(--forest);
+  color: var(--forest-ink);
 }
 
 .banner button {
@@ -510,6 +510,12 @@ body {
   border-bottom: 1px solid var(--line);
 }
 
+.ai-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .record-block {
   padding: 27px 0 34px;
   border-top: 1px solid var(--line);
@@ -654,8 +660,8 @@ body {
 
 .tag-field:focus-within {
   border-color: var(--forest-light);
-  box-shadow: 0 0 0 3px rgba(23, 55, 45, 0.12);
-  background: #fffdf8;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+  background: var(--focus-fill);
 }
 
 .tag-field__list {
@@ -706,7 +712,7 @@ body {
 }
 
 .tag-field__input::placeholder {
-  color: #76817a;
+  color: var(--optional);
   opacity: 1;
 }
 
@@ -770,7 +776,7 @@ body {
   display: flex;
   align-items: center;
   gap: 11px;
-  color: var(--forest);
+  color: var(--forest-ink);
   font-family: var(--font-serif);
   font-size: 29px;
   font-weight: 470;
@@ -1002,7 +1008,7 @@ body {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--paper);
-  color: var(--forest);
+  color: var(--forest-ink);
 }
 
 .resume-drop__copy {
@@ -1091,8 +1097,8 @@ body {
   margin-top: 17px;
   padding: 15px 18px;
   border-radius: 9px;
-  background: #f3ded6;
-  color: #722617;
+  background: var(--danger-pale);
+  color: var(--danger-ink);
 }
 
 .resume-error strong {
@@ -1435,6 +1441,31 @@ body {
   flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 22px;
+}
+
+.answer-ai-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 18px;
+}
+
+.answer-ai-bar .fn-hint {
+  margin: 0;
+  flex: 1 1 220px;
+}
+
+.text-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--forest-ink);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
 }
 
 .answer-presets__chip {

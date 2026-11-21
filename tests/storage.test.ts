@@ -74,7 +74,7 @@ describe('sync storage', () => {
 
   it('clears the record but keeps settings', async () => {
     await saveProfile(profileWithLongSummary(emptyProfile(), 100));
-    await saveSettings({ overwriteExisting: true });
+    await saveSettings({ overwriteExisting: true, useAiAssist: false });
     await clearProfile();
 
     expect([...store.keys()].filter((key) => key.startsWith('fn:profile:'))).toHaveLength(0);

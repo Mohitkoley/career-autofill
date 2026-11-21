@@ -1,11 +1,15 @@
+import { defaultAiSettings, normalizeAiSettings } from './ai/defaults';
+import type { AiSettings } from './ai/types';
 import { defaultSettings, normalizeProfile, normalizeSettings } from './defaults';
 import type { Profile, Settings, StoredProfile } from './types';
 
 const META_KEY = 'fn:profile:meta';
 const CHUNK_PREFIX = 'fn:profile:chunk:';
 const SETTINGS_KEY = 'fn:settings';
+const AI_SETTINGS_KEY = 'fn:ai:settings';
 const LOCAL_FALLBACK_KEY = 'fieldnote.preview.profile';
 const LOCAL_SETTINGS_KEY = 'fieldnote.preview.settings';
+const LOCAL_AI_SETTINGS_KEY = 'fieldnote.preview.ai';
 const CHUNK_BYTES = 6500;
 const MAX_PROFILE_BYTES = 85_000;
 
@@ -19,6 +23,13 @@ interface ProfileMeta {
 function syncArea(): chrome.storage.SyncStorageArea | null {
   if (typeof chrome !== 'undefined' && chrome.storage?.sync) {
     return chrome.storage.sync;
+  }
+  return null;
+}
+
+function localArea(): chrome.storage.LocalStorageArea | null {
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    return chrome.storage.local;
   }
   return null;
 }
@@ -226,6 +237,36 @@ export async function saveSettings(settings: Settings): Promise<void> {
   }
   const storage = browserStorage();
   if (storage) storage.setItem(LOCAL_SETTINGS_KEY, JSON.stringify(settings));
+}
+
+/**
+ * AI provider configs (including API keys) stay in local storage — not Chrome Sync.
+ */
+export async function loadAiSettings(): Promise<AiSettings> {
+  const area = localArea();
+  if (area) {
+    const result = await area.get(AI_SETTINGS_KEY);
+    return normalizeAiSettings(result[AI_SETTINGS_KEY]);
+  }
+  const storage = browserStorage();
+  if (!storage) return defaultAiSettings();
+  const raw = storage.getItem(LOCAL_AI_SETTINGS_KEY);
+  if (!raw) return defaultAiSettings();
+  try {
+    return normalizeAiSettings(JSON.parse(raw) as unknown);
+  } catch {
+    return defaultAiSettings();
+  }
+}
+
+export async function saveAiSettings(settings: AiSettings): Promise<void> {
+  const area = localArea();
+  if (area) {
+    await area.set({ [AI_SETTINGS_KEY]: settings });
+    return;
+  }
+  const storage = browserStorage();
+  if (storage) storage.setItem(LOCAL_AI_SETTINGS_KEY, JSON.stringify(settings));
 }
 
 export async function clearProfile(): Promise<void> {

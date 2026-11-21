@@ -35,6 +35,7 @@ import { AnswersSection } from './sections/AnswersSection';
 import { FreelanceSection } from './sections/FreelanceSection';
 import { ApplicationsSection } from './sections/ApplicationsSection';
 import { ResumeSection } from './sections/ResumeSection';
+import { AiSection } from './sections/AiSection';
 import { mergeResumeProfile } from './resume/parseResume';
 
 type SectionId =
@@ -49,6 +50,7 @@ type SectionId =
   | 'freelance'
   | 'answers'
   | 'applications'
+  | 'ai'
   | 'resume';
 
 type NavItem = {
@@ -69,6 +71,7 @@ const NAV: NavItem[] = [
   { id: 'freelance', label: 'Freelance', icon: Sparkle },
   { id: 'answers', label: 'Answers', icon: Message },
   { id: 'applications', label: 'Applications', icon: Clipboard },
+  { id: 'ai', label: 'AI providers', icon: Sparkle },
   { id: 'resume', label: 'Import résumé', icon: FileText },
 ];
 
@@ -332,6 +335,8 @@ export function Options() {
         return <FreelanceSection profile={profile} update={update} />;
       case 'applications':
         return <ApplicationsSection profile={profile} update={update} />;
+      case 'ai':
+        return <AiSection />;
       case 'resume':
         return <ResumeSection onApply={handleResumeApply} />;
       case 'profile':

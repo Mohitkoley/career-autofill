@@ -239,6 +239,8 @@ export interface Profile {
 
 export interface Settings {
   overwriteExisting: boolean;
+  /** When true and an AI provider is configured, fill leftover empty fields via AI. */
+  useAiAssist: boolean;
 }
 
 export interface StoredProfile {

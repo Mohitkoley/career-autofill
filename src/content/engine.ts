@@ -1,3 +1,4 @@
+import type { AiFieldFill, AiFieldTarget } from '../shared/ai/types';
 import type { Education, Experience, FillOptions, FillOutcome, Profile, RecordKind } from '../shared/types';
 import {
   activeProfessionalProfile,
@@ -108,6 +109,7 @@ const SENSITIVE_PATTERN =
 let lastChanges: Change[] = [];
 let lastToast: HTMLElement | null = null;
 let currentPageLooksLikeProject = false;
+let aiTargetMap = new Map<string, FieldDescriptor>();
 
 function normalize(value: string): string {
   return value
@@ -255,29 +257,70 @@ function previousText(element: Element, levels = 2): string {
   return '';
 }
 
+/** Visible copy sitting above/beside a control when no <label for> is wired. */
+function nearbyFieldCaption(element: Element): string {
+  const fromPrevious = previousText(element, 3);
+  if (fromPrevious) return fromPrevious;
+
+  const parent = element.parentElement;
+  if (!parent) return '';
+  for (const child of Array.from(parent.children)) {
+    if (child === element || child.contains(element)) break;
+    if (child.matches('input, select, textarea, button')) continue;
+    if (child.querySelector('input, select, textarea, button')) continue;
+    const candidate = textOf(child);
+    if (candidate && candidate.length <= 90) return candidate;
+  }
+  return '';
+}
+
+function looksLikeExamplePlaceholder(value: string): boolean {
+  const text = value.trim();
+  if (!text) return true;
+  if (/^e\.?g\.?\b|^ex\.?\b|^example\b|^sample\b|^you@|^name@|^john@|^jane@/i.test(text)) {
+    return true;
+  }
+  if (/^https?:\/\/(www\.)?example\./i.test(text)) return true;
+  return false;
+}
+
 function getLabelText(element: ControlElement): string {
-  const pieces: string[] = [];
-  const add = (value: string) => {
+  const structural: string[] = [];
+  const soft: string[] = [];
+  const add = (bucket: string[], value: string) => {
     const clean = value.replace(/\s+/g, ' ').trim();
-    if (clean && clean.length <= 220 && !pieces.some((item) => item.toLowerCase() === clean.toLowerCase())) {
-      pieces.push(clean);
+    if (
+      clean &&
+      clean.length <= 220 &&
+      !bucket.some((item) => item.toLowerCase() === clean.toLowerCase())
+    ) {
+      bucket.push(clean);
     }
   };
 
-  add(element.getAttribute('aria-label') ?? '');
-  add(getTextFromIds(element));
+  add(structural, element.getAttribute('aria-label') ?? '');
+  add(structural, getTextFromIds(element));
 
-  if (element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement) {
-    for (const label of Array.from(element.labels ?? [])) add(textOf(label));
+  if (
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLSelectElement ||
+    element instanceof HTMLTextAreaElement
+  ) {
+    for (const label of Array.from(element.labels ?? [])) add(structural, textOf(label));
   }
 
   const wrappingLabel = element.closest('label');
-  if (wrappingLabel) add(textOf(wrappingLabel));
+  if (wrappingLabel) add(structural, textOf(wrappingLabel));
 
-  add(element.getAttribute('placeholder') ?? '');
-  add(element.getAttribute('title') ?? '');
+  add(structural, nearbyFieldCaption(element));
 
-  if (pieces.length === 0) add(previousText(element));
+  const placeholder = element.getAttribute('placeholder') ?? '';
+  const title = element.getAttribute('title') ?? '';
+  if (placeholder && !looksLikeExamplePlaceholder(placeholder)) add(soft, placeholder);
+  if (title && !looksLikeExamplePlaceholder(title)) add(soft, title);
+
+  // Prefer real captions over placeholders like "you@example.com" / "e.g. Acme Corp".
+  const pieces = structural.length > 0 ? structural : soft;
   return pieces.join(' ');
 }
 
@@ -1153,6 +1196,39 @@ function degreeFamily(value: string): string | null {
   return null;
 }
 
+function parseYearsValue(value: string): number | null {
+  const text = value.toLowerCase().replace(/,/g, '').trim();
+  if (!text) return null;
+  if (/\b(fresher|freshers|no experience|entry level|less than 1|under 1|< ?1)\b/.test(text)) {
+    return 0;
+  }
+  const range = /(\d+(?:\.\d+)?)\s*[-–—to]+\s*(\d+(?:\.\d+)?)/.exec(text);
+  if (range) return (Number(range[1]) + Number(range[2])) / 2;
+  const plus = /(\d+(?:\.\d+)?)\s*\+/.exec(text);
+  if (plus) return Number(plus[1]);
+  const single = /(\d+(?:\.\d+)?)/.exec(text);
+  if (single) return Number(single[1]);
+  return null;
+}
+
+function optionCoversYears(option: HTMLOptionElement, years: number): boolean {
+  const text = `${option.text} ${option.value}`.toLowerCase();
+  if (/\b(fresher|freshers|no experience|entry level|less than 1|under 1|< ?1)\b/.test(text)) {
+    return years < 1;
+  }
+  const range = /(\d+(?:\.\d+)?)\s*[-–—to]+\s*(\d+(?:\.\d+)?)/.exec(text);
+  if (range) {
+    const low = Number(range[1]);
+    const high = Number(range[2]);
+    return years >= low && years <= high;
+  }
+  const plus = /(\d+(?:\.\d+)?)\s*\+/.exec(text);
+  if (plus) return years >= Number(plus[1]);
+  const single = /(\d+(?:\.\d+)?)/.exec(text);
+  if (!single) return false;
+  return Math.abs(Number(single[1]) - years) < 0.05;
+}
+
 function bestOption(select: HTMLSelectElement, raw: string, ruleKey: string): HTMLOptionElement | null {
   const target = raw.trim();
   if (!target) return null;
@@ -1164,6 +1240,52 @@ function bestOption(select: HTMLSelectElement, raw: string, ruleKey: string): HT
         (option) => degreeFamily(`${option.text} ${option.value}`) === targetFamily,
       );
       if (familyMatch) return familyMatch;
+    }
+  }
+
+  if (ruleKey === 'totalYearsExperience') {
+    const years = parseYearsValue(target);
+    if (years !== null) {
+      const covering = optionCandidates(select).filter((option) =>
+        optionCoversYears(option, years),
+      );
+      if (covering.length === 1) return covering[0];
+      if (covering.length > 1) {
+        const startingAt = covering.find((option) => {
+          const range = /(\d+(?:\.\d+)?)\s*[-–—to]+\s*(\d+(?:\.\d+)?)/.exec(
+            `${option.text} ${option.value}`,
+          );
+          return range !== null && Number(range[1]) === years;
+        });
+        if (startingAt) return startingAt;
+        const exact = covering.find((option) => {
+          const single = /^(\d+(?:\.\d+)?)(?:\s*years?)?$/i.exec(
+            normalize(`${option.text} ${option.value}`),
+          );
+          return single !== null && Number(single[1]) === years;
+        });
+        if (exact) return exact;
+        return covering[0];
+      }
+    }
+  }
+
+  if (ruleKey === 'noticePeriod') {
+    const targetNumbers: string[] = target.match(/\d+/g) ?? [];
+    if (targetNumbers.length > 0) {
+      const numericMatch = optionCandidates(select).find((option) => {
+        const optionNumbers: string[] = `${option.text} ${option.value}`.match(/\d+/g) ?? [];
+        return targetNumbers.some((number) => optionNumbers.includes(number));
+      });
+      if (numericMatch) return numericMatch;
+    }
+    if (/\b(immediate|immediately|serving|already|nil|none|0)\b/i.test(target)) {
+      const immediate = optionCandidates(select).find((option) =>
+        /\b(immediate|immediately|serving|already|nil|none|0)\b/i.test(
+          `${option.text} ${option.value}`,
+        ),
+      );
+      if (immediate) return immediate;
     }
   }
 
@@ -1555,5 +1677,176 @@ export function runAutofill(profile: Profile, options: FillOptions): FillOutcome
 
   lastChanges = changes;
   if (outcome.filled > 0 && options.showToast !== false) buildToast(outcome.filled);
+  return outcome;
+}
+
+function descriptorIsEmpty(descriptor: FieldDescriptor): boolean {
+  if (descriptor.kind === 'radio') {
+    return !descriptor.elements.some(
+      (element) => element instanceof HTMLInputElement && element.checked,
+    );
+  }
+  if (descriptor.kind === 'checkbox' && descriptor.main instanceof HTMLInputElement) {
+    return !descriptor.main.checked;
+  }
+  if (descriptor.main instanceof HTMLSelectElement) return isSelectEmpty(descriptor.main);
+  return !descriptor.main.value.trim();
+}
+
+function isSensitiveDescriptor(descriptor: FieldDescriptor): boolean {
+  return SENSITIVE_PATTERN.test(
+    `${descriptor.primary} ${descriptor.attrs} ${descriptor.context}`,
+  );
+}
+
+function applyAiRawValue(
+  descriptor: FieldDescriptor,
+  raw: string,
+  overwrite: boolean,
+): { changed: boolean; existing: boolean } {
+  const value = raw.trim();
+  if (!value) return { changed: false, existing: false };
+
+  if (descriptor.kind === 'radio') {
+    if (
+      descriptor.elements.some((item) => item instanceof HTMLInputElement && item.checked) &&
+      !overwrite
+    ) {
+      return { changed: false, existing: true };
+    }
+    const checked = checkRadioGroup(descriptor, value);
+    return { changed: Boolean(checked), existing: false };
+  }
+
+  if (descriptor.kind === 'checkbox' && descriptor.main instanceof HTMLInputElement) {
+    let target = detectBooleanChoice(value);
+    if (target === null) return { changed: false, existing: false };
+    const negativeLabel = /\b(no|not|never|unable|without|don t|do not|cannot)\b/.test(
+      descriptor.primary,
+    );
+    if (negativeLabel) target = !target;
+    if (descriptor.main.checked === target) return { changed: false, existing: descriptor.main.checked };
+    if (!overwrite && descriptor.main.checked) return { changed: false, existing: true };
+    descriptor.main.click();
+    return { changed: descriptor.main.checked === target, existing: false };
+  }
+
+  const element = descriptor.main;
+  if (element instanceof HTMLSelectElement) {
+    if (!isSelectEmpty(element) && !overwrite) return { changed: false, existing: true };
+    const option = bestOption(element, value, 'degree');
+    if (!option) return { changed: false, existing: false };
+    if (option.selected) return { changed: false, existing: true };
+    setNativeValue(element, option.value);
+    return { changed: true, existing: false };
+  }
+
+  const current = element.value;
+  if (current.trim() && !overwrite) return { changed: false, existing: true };
+  let next = value;
+  if (element instanceof HTMLInputElement && element.type === 'url' && next && !/^[a-z]+:\/\//i.test(next)) {
+    next = `https://${next}`;
+  }
+  if (element.maxLength > 0 && next.length > element.maxLength) {
+    next = next.slice(0, element.maxLength);
+  }
+  if (current === next) return { changed: false, existing: true };
+  setNativeValue(element, next);
+  return { changed: true, existing: false };
+}
+
+/** Empty (or all) fields the active AI provider may attempt after rule-based fill. */
+export function listAiTargets(overwriteExisting: boolean): AiFieldTarget[] {
+  aiTargetMap = new Map();
+  const targets: AiFieldTarget[] = [];
+  let index = 0;
+
+  for (const descriptor of descriptorsFromDocument()) {
+    if (descriptor.kind === 'checkbox') continue;
+    if (isSensitiveDescriptor(descriptor)) continue;
+    if (!overwriteExisting && !descriptorIsEmpty(descriptor)) continue;
+
+    const id = `ai-${index}`;
+    index += 1;
+    aiTargetMap.set(id, descriptor);
+    const maxLength =
+      descriptor.main instanceof HTMLInputElement ||
+      descriptor.main instanceof HTMLTextAreaElement
+        ? descriptor.main.maxLength > 0
+          ? descriptor.main.maxLength
+          : 0
+        : 0;
+    targets.push({
+      id,
+      label: descriptor.primary || descriptor.attrs || 'Unlabelled field',
+      kind: descriptor.kind,
+      options: descriptor.optionTexts.slice(0, 40),
+      context: descriptor.context.slice(0, 200),
+      maxLength,
+      placeholder: descriptor.main.getAttribute('placeholder') ?? '',
+    });
+    if (targets.length >= 40) break;
+  }
+
+  // Prefer open-ended textareas first so motivation / "why this role" questions are kept.
+  targets.sort((left, right) => {
+    const rank = (item: AiFieldTarget) => {
+      if (item.kind === 'textarea') return 0;
+      if (/why|interest|motiv|about yourself|cover letter|tell us|describe/i.test(item.label)) {
+        return 1;
+      }
+      return 2;
+    };
+    return rank(left) - rank(right);
+  });
+
+  return targets;
+}
+
+export function applyAiFills(
+  fills: AiFieldFill[],
+  overwriteExisting: boolean,
+  showToast = true,
+): FillOutcome {
+  const outcome: FillOutcome = {
+    filled: 0,
+    skipped: 0,
+    fields: [],
+    categories: ['AI assist'],
+  };
+  const changes: Change[] = [...lastChanges];
+  const seen = new Set<string>();
+
+  for (const fill of fills) {
+    const descriptor = aiTargetMap.get(fill.id);
+    if (!descriptor) continue;
+    const before = descriptor.elements.map((element) => ({
+      element,
+      value: element.value,
+      checked: element instanceof HTMLInputElement ? element.checked : false,
+    }));
+    const result = applyAiRawValue(descriptor, fill.value, overwriteExisting);
+    if (result.changed) {
+      outcome.filled += 1;
+      const label = descriptor.primary || 'AI-mapped field';
+      if (!seen.has(label)) {
+        seen.add(label);
+        outcome.fields.push(label);
+      }
+      for (const element of descriptor.elements) highlight(element);
+      for (const item of before) {
+        changes.push({
+          element: item.element,
+          value: item.value,
+          checked: item.checked,
+        });
+      }
+    } else if (result.existing) {
+      outcome.skipped += 1;
+    }
+  }
+
+  lastChanges = changes;
+  if (outcome.filled > 0 && showToast) buildToast(outcome.filled);
   return outcome;
 }

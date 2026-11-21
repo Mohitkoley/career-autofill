@@ -1,4 +1,9 @@
+import { useEffect, useState } from 'react';
+import { draftAnswerWithAi } from '../../shared/ai/draftAnswer';
+import { activeProvider, defaultAiSettings } from '../../shared/ai/defaults';
+import type { AiSettings } from '../../shared/ai/types';
 import { newAnswer } from '../../shared/defaults';
+import { loadAiSettings } from '../../shared/storage';
 import type { ApplicationAnswer, Profile } from '../../shared/types';
 import {
   AddButton,
@@ -33,7 +38,32 @@ const ANSWER_PRESETS: Array<{
   { label: 'Follow-up message', keywords: 'follow up, following up, checking in', category: 'Message' },
 ];
 
+function openAiProviders(): void {
+  window.location.hash = 'ai';
+}
+
 export function AnswersSection({ profile, update }: Props) {
+  const [aiSettings, setAiSettings] = useState<AiSettings>(defaultAiSettings);
+  const [draftingId, setDraftingId] = useState('');
+  const [draftError, setDraftError] = useState('');
+  const [draftNotice, setDraftNotice] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    loadAiSettings()
+      .then((stored) => {
+        if (!cancelled) setAiSettings(stored);
+      })
+      .catch(() => {
+        if (!cancelled) setAiSettings(defaultAiSettings());
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const provider = activeProvider(aiSettings);
+
   function addAnswer(preset?: (typeof ANSWER_PRESETS)[number]) {
     update((current) => {
       const answer = newAnswer();
@@ -76,11 +106,45 @@ export function AnswersSection({ profile, update }: Props) {
     });
   }
 
+  async function draftWithAi(entry: ApplicationAnswer) {
+    if (!provider) {
+      setDraftError('Add and enable an AI provider first, then come back to draft answers.');
+      return;
+    }
+    if (!entry.keywords.trim()) {
+      setDraftError('Add a “Question contains” phrase so the model knows which prompt to write for.');
+      return;
+    }
+
+    setDraftingId(entry.id);
+    setDraftError('');
+    setDraftNotice('');
+    try {
+      const drafted = await draftAnswerWithAi({
+        provider,
+        profile,
+        keywords: entry.keywords,
+        category: entry.category,
+        existing: {
+          shortAnswer: entry.shortAnswer,
+          answer: entry.answer,
+          detailedAnswer: entry.detailedAnswer,
+        },
+      });
+      patchAnswer(entry.id, drafted);
+      setDraftNotice(`Drafted with ${provider.name}. Review before you rely on it in applications.`);
+    } catch (error) {
+      setDraftError(error instanceof Error ? error.message : 'AI draft failed.');
+    } finally {
+      setDraftingId('');
+    }
+  }
+
   return (
     <>
       <SectionHeader
         title="Answers"
-        description="Reusable answers in short, standard, and detailed lengths. Fieldnote uses one when any phrase you set appears in the question."
+        description="Reusable answers in short, standard, and detailed lengths. Fieldnote uses one when any phrase you set appears in the question. Draft with AI from your career record when a provider is ready."
         action={<AddButton onClick={() => addAnswer()}>Add answer</AddButton>}
       />
 
@@ -96,6 +160,36 @@ export function AnswersSection({ profile, update }: Props) {
           </button>
         ))}
       </div>
+
+      {!provider && (
+        <div className="section-tail">
+          <Note title="AI drafting needs a provider.">
+            Configure one under{' '}
+            <button type="button" className="text-link" onClick={openAiProviders}>
+              AI providers
+            </button>
+            , then use <strong>Draft with AI</strong> on any answer.
+          </Note>
+        </div>
+      )}
+
+      {(draftError || draftNotice) && (
+        <div
+          className={draftError ? 'banner banner--error' : 'banner banner--notice'}
+          role={draftError ? 'alert' : 'status'}
+        >
+          <span>{draftError || draftNotice}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setDraftError('');
+              setDraftNotice('');
+            }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="record-list">
         {profile.answers.length === 0 ? (
@@ -117,6 +211,20 @@ export function AnswersSection({ profile, update }: Props) {
                 canMoveUp={index > 0}
                 canMoveDown={index < profile.answers.length - 1}
               />
+              <div className="answer-ai-bar">
+                <button
+                  type="button"
+                  className="fn-button fn-button--secondary"
+                  disabled={draftingId === entry.id || Boolean(draftingId)}
+                  onClick={() => void draftWithAi(entry)}
+                >
+                  {draftingId === entry.id ? 'Drafting…' : 'Draft with AI'}
+                </button>
+                <p className="fn-hint">
+                  Writes short, standard, and detailed versions from your career record
+                  {provider ? ` via ${provider.name}` : ''}.
+                </p>
+              </div>
               <FormGrid>
                 <SelectField
                   id={`category-${entry.id}`}

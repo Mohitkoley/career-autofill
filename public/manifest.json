@@ -6,6 +6,7 @@
   "description": "Your professional record, ready to fill any job application in one click.",
   "minimum_chrome_version": "109",
   "permissions": ["storage", "scripting", "activeTab"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
   "action": {
     "default_title": "Fill this page with Fieldnote",
     "default_popup": "popup.html",

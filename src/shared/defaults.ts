@@ -278,6 +278,7 @@ export function emptyProfile(): Profile {
 export function defaultSettings(): Settings {
   return {
     overwriteExisting: false,
+    useAiAssist: false,
   };
 }
 
@@ -636,5 +637,6 @@ export function normalizeSettings(value: unknown): Settings {
   const item = asRecord(value);
   return {
     overwriteExisting: item.overwriteExisting === true,
+    useAiAssist: item.useAiAssist === true,
   };
 }

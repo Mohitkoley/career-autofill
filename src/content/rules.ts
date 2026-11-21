@@ -350,7 +350,10 @@ export const FIELD_RULES: FieldRule[] = [
     key: 'company',
     label: 'company',
     category: 'Experience',
-    patterns: [/\b(company|employer|organisation|organization)\b/],
+    patterns: [
+      /\b(current company|present company|company name|employer name)\b/,
+      /\b(company|employer|organisation|organization)\b/,
+    ],
     negative: [/school|university|college|email|website|url|domain|address|phone|job board/],
     priority: 8,
     defaultKind: 'experience',
@@ -360,8 +363,8 @@ export const FIELD_RULES: FieldRule[] = [
     label: 'job title',
     category: 'Experience',
     patterns: [
-      /^(job title|position|role|title|current role|your role|role title)$/,
-      /\b(job title|position title|current role)\b/,
+      /^(job title|position|role|title|current role|your role|role title|designation|current designation|current title)$/,
+      /\b(job title|position title|current role|current title|current designation|designation)\b/,
     ],
     negative: [/salutation|prefix|mr|mrs|ms|miss|dr|page title|how did|hear about|why|describe|tell us/],
     priority: 8,
@@ -988,7 +991,7 @@ export const FIELD_RULES: FieldRule[] = [
     key: 'noticePeriod',
     label: 'notice period',
     category: 'Eligibility',
-    patterns: [/notice period|how much notice/],
+    patterns: [/notice period|how much notice|serving notice|notice \(days\)|availability notice/],
     priority: 8,
   },
   {
@@ -1066,7 +1069,14 @@ export const FIELD_RULES: FieldRule[] = [
     key: 'totalYearsExperience',
     label: 'years of experience',
     category: 'Eligibility',
-    patterns: [/years? of experience|total experience|experience \(years\)/],
+    patterns: [
+      /years? of experience/,
+      /total experience/,
+      /experience \(years?\)/,
+      /total (work )?exp(erience)?/,
+      /overall experience/,
+      /work experience \(years?\)/,
+    ],
     priority: 8,
   },
   {
