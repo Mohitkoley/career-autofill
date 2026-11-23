@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   Award,
   Briefcase,
   Clipboard,
@@ -36,6 +37,7 @@ import { FreelanceSection } from './sections/FreelanceSection';
 import { ApplicationsSection } from './sections/ApplicationsSection';
 import { ResumeSection } from './sections/ResumeSection';
 import { AiSection } from './sections/AiSection';
+import { BookmarkletSection } from './sections/BookmarkletSection';
 import { mergeResumeProfile } from './resume/parseResume';
 
 type SectionId =
@@ -51,6 +53,7 @@ type SectionId =
   | 'answers'
   | 'applications'
   | 'ai'
+  | 'ios'
   | 'resume';
 
 type NavItem = {
@@ -72,6 +75,7 @@ const NAV: NavItem[] = [
   { id: 'answers', label: 'Answers', icon: Message },
   { id: 'applications', label: 'Applications', icon: Clipboard },
   { id: 'ai', label: 'AI providers', icon: Sparkle },
+  { id: 'ios', label: 'iOS Safari', icon: ArrowRight },
   { id: 'resume', label: 'Import résumé', icon: FileText },
 ];
 
@@ -337,6 +341,8 @@ export function Options() {
         return <ApplicationsSection profile={profile} update={update} />;
       case 'ai':
         return <AiSection />;
+      case 'ios':
+        return <BookmarkletSection profile={profile} />;
       case 'resume':
         return <ResumeSection onApply={handleResumeApply} />;
       case 'profile':

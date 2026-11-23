@@ -1,0 +1,79 @@
+name: Build Chrome extension
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-extension-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Push to main only when the commit message starts with "build:" (or "build(").
+    # Manual "Run workflow" always builds.
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.event.head_commit.message, 'build:') ||
+      startsWith(github.event.head_commit.message, 'build(')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Pack zip
+        run: |
+          chmod +x scripts/pack-extension.sh
+          mkdir -p artifacts
+          bash scripts/pack-extension.sh "$GITHUB_WORKSPACE/artifacts/fieldnote-extension.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fieldnote-extension
+          path: artifacts/fieldnote-extension.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SHA_SHORT="${GITHUB_SHA::7}"
+          DATE="$(date -u +%Y%m%d)"
+          TAG="extension-${DATE}-${SHA_SHORT}"
+          TITLE="Fieldnote extension ${DATE} (${SHA_SHORT})"
+          NOTES="$(cat <<EOF
+          Chrome extension build from \`${GITHUB_SHA}\` on \`main\`.
+
+          ## Install
+          1. Download \`fieldnote-extension.zip\` below.
+          2. Unzip it to a folder.
+          3. Chrome → \`chrome://extensions\` → Developer mode → **Load unpacked**.
+          4. Select the unzipped folder (it must contain \`manifest.json\`).
+          EOF
+          )"
+          gh release create "$TAG" \
+            "artifacts/fieldnote-extension.zip#fieldnote-extension.zip" \
+            --title "$TITLE" \
+            --notes "$NOTES"

@@ -1490,3 +1490,44 @@ body {
   outline: 2px solid var(--accent, #2f5d50);
   outline-offset: 2px;
 }
+
+.answer-presets__chip--active {
+  border-color: var(--forest-light);
+  background: var(--forest-pale);
+  color: var(--forest-ink);
+  font-weight: 650;
+}
+
+.bookmarklet-steps {
+  margin: 0 0 16px;
+  padding-left: 1.2rem;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.bookmarklet-steps li + li {
+  margin-top: 6px;
+}
+
+.bookmarklet-card {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper-raised);
+}
+
+.bookmarklet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.bookmarklet-href {
+  margin-top: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  word-break: break-all;
+}

@@ -6,8 +6,11 @@
   "description": "A private career record that fills job applications in one click.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && npm run build:content",
+    "build": "tsc --noEmit && vite build && npm run build:content && npm run build:bookmarklet",
     "build:content": "esbuild src/content/index.ts --bundle --format=iife --target=chrome109 --outfile=dist/content.js --minify --legal-comments=none",
+    "build:bookmarklet": "esbuild src/bookmarklet/index.ts --bundle --format=iife --target=es2020 --outfile=dist/bookmarklet/fieldnote-fill.js --minify --legal-comments=none",
+    "pack": "bash scripts/pack-extension.sh",
+    "publish:bookmarklet": "bash scripts/publish-bookmarklet.sh",
     "test": "vitest run",
     "test:watch": "vitest",
     "preview": "vite preview"
