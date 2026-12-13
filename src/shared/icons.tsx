@@ -169,6 +169,17 @@ export function User(props: IconProps) {
   );
 }
 
+export function Users(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19.5c.7-3 2.8-4.6 5.5-4.6" />
+      <circle cx="16.5" cy="9" r="2.5" />
+      <path d="M12.2 19.5c.6-2.4 2.3-3.7 4.3-3.7 2.2 0 4 1.4 4.7 3.7" />
+    </Icon>
+  );
+}
+
 export function Briefcase(props: IconProps) {
   return (
     <Icon {...props}>

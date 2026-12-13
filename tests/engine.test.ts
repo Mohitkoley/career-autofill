@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { emptyProfile, newEducation, newExperience, newProject } from '../src/shared/defaults';
+import {
+  brainovatechTeamSeed,
+  emptyProfile,
+  newEducation,
+  newExperience,
+  newProject,
+} from '../src/shared/defaults';
 import { runAutofill, undoLastFill } from '../src/content/engine';
+import { profileForFill } from '../src/shared/profile';
 import type { Profile } from '../src/shared/types';
 
 function sampleProfile(): Profile {
@@ -746,5 +753,37 @@ describe('country-aware eligibility and rates', () => {
     expect((document.getElementById('languages') as HTMLInputElement).value).toBe(
       'English — C1 — IELTS 7.5',
     );
+  });
+
+  it('fills studio business fields when company identity is projected', () => {
+    const profile = sampleProfile();
+    profile.team = {
+      ...brainovatechTeamSeed({ name: 'Mohit' }),
+      website: 'https://brainovatech.com',
+      email: 'hello@brainovatech.com',
+      teamSize: '2',
+    };
+    document.body.innerHTML = `
+      <label for="business">Business name</label>
+      <input id="business" name="businessName" />
+      <label for="about-company">About the company</label>
+      <textarea id="about-company" name="companyAbout"></textarea>
+      <label for="team-size">Team size</label>
+      <input id="team-size" name="teamSize" />
+      <label for="company">Current company</label>
+      <input id="company" name="currentCompany" />
+    `;
+
+    runAutofill(profileForFill(profile, 'company'), {
+      overwriteExisting: false,
+      showToast: false,
+    });
+
+    expect((document.getElementById('business') as HTMLInputElement).value).toBe('Brainovatech');
+    expect((document.getElementById('about-company') as HTMLTextAreaElement).value).toContain(
+      'Brainovatech',
+    );
+    expect((document.getElementById('team-size') as HTMLInputElement).value).toBe('2');
+    expect((document.getElementById('company') as HTMLInputElement).value).toBe('Brainovatech');
   });
 });

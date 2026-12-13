@@ -1,4 +1,40 @@
-export const PROFILE_SCHEMA_VERSION = 2;
+export const PROFILE_SCHEMA_VERSION = 3;
+
+export type FillIdentity = 'personal' | 'company';
+export type ProjectOwnership = 'personal' | 'team';
+export type ApplicationScope = 'personal' | 'team';
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  role: string;
+  specialty: string;
+  email: string;
+  /** Marks the member that matches this Chrome profile. */
+  isYou: boolean;
+}
+
+export interface Team {
+  /** When false, company fill mode and team pack export stay dormant. */
+  enabled: boolean;
+  name: string;
+  legalName: string;
+  tagline: string;
+  about: string;
+  website: string;
+  email: string;
+  phone: string;
+  location: string;
+  timeZone: string;
+  foundedYear: string;
+  teamSize: string;
+  capabilities: string;
+  portfolioUrl: string;
+  githubOrg: string;
+  proposalOpener: string;
+  availabilityNote: string;
+  members: TeamMember[];
+}
 
 export interface Address {
   line1: string;
@@ -159,6 +195,10 @@ export interface Project {
   tools: string;
   testimonial: string;
   sharePermission: string;
+  /** Personal stays on your machine; team projects travel in the team pack. */
+  ownership: ProjectOwnership;
+  /** Who last added or updated this shared project, e.g. "Mohit". */
+  addedBy: string;
 }
 
 export interface ProfessionalProfile {
@@ -205,6 +245,8 @@ export interface Application {
   status: ApplicationStatus;
   followUpDate: string;
   notes: string;
+  /** Team applications can sync via the shared team pack. */
+  scope: ApplicationScope;
 }
 
 export type AnswerCategory = 'Application answer' | 'Proposal' | 'Message';
@@ -235,12 +277,15 @@ export interface Profile {
   activeProfileId: string;
   services: Service[];
   applications: Application[];
+  team: Team;
 }
 
 export interface Settings {
   overwriteExisting: boolean;
   /** When true and an AI provider is configured, fill leftover empty fields via AI. */
   useAiAssist: boolean;
+  /** Fill company/website/pitch fields as the shared studio when a team is enabled. */
+  fillAs: FillIdentity;
 }
 
 export interface StoredProfile {
@@ -258,6 +303,8 @@ export interface ProfileStats {
   certifications: number;
   services: number;
   applications: number;
+  teamProjects: number;
+  teamMembers: number;
   missing: string[];
 }
 

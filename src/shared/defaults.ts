@@ -2,20 +2,25 @@ import type {
   Address,
   Application,
   ApplicationAnswer,
+  ApplicationScope,
   Basics,
   Certification,
   Education,
   Experience,
+  FillIdentity,
   LanguageSkill,
   Links,
   ProfessionalProfile,
   Profile,
   Project,
+  ProjectOwnership,
   SalaryExpectation,
   SalaryBasis,
   SalaryPeriod,
   Service,
   Settings,
+  Team,
+  TeamMember,
   WorkAuthorization,
   WorkPreferences,
 } from './types';
@@ -184,6 +189,85 @@ export function newProject(): Project {
     tools: '',
     testimonial: '',
     sharePermission: '',
+    ownership: 'personal',
+    addedBy: '',
+  };
+}
+
+export function emptyTeam(): Team {
+  return {
+    enabled: false,
+    name: '',
+    legalName: '',
+    tagline: '',
+    about: '',
+    website: '',
+    email: '',
+    phone: '',
+    location: '',
+    timeZone: '',
+    foundedYear: '',
+    teamSize: '',
+    capabilities: '',
+    portfolioUrl: '',
+    githubOrg: '',
+    proposalOpener: '',
+    availabilityNote: '',
+    members: [],
+  };
+}
+
+export function newTeamMember(): TeamMember {
+  return {
+    id: makeId(),
+    name: '',
+    role: '',
+    specialty: '',
+    email: '',
+    isYou: false,
+  };
+}
+
+/** Starter studio identity for sharing freelance work as Brainovatech. */
+export function brainovatechTeamSeed(you?: Partial<TeamMember>): Team {
+  const self: TeamMember = {
+    ...newTeamMember(),
+    name: you?.name?.trim() || 'You',
+    role: you?.role?.trim() || 'App developer',
+    specialty: you?.specialty?.trim() || 'Android / mobile',
+    email: you?.email?.trim() || '',
+    isYou: true,
+  };
+  const partner: TeamMember = {
+    ...newTeamMember(),
+    name: 'Teammate',
+    role: 'App developer',
+    specialty: 'iOS / mobile',
+    email: '',
+    isYou: false,
+  };
+  return {
+    enabled: true,
+    name: 'Brainovatech',
+    legalName: 'Brainovatech',
+    tagline: 'Two-person app studio shipping Android, iOS, and cross-platform products',
+    about:
+      'Brainovatech is a small app development studio run by two product-minded engineers. We take freelance and contract briefs end to end: discovery, build, release, and iteration for Android, iOS, and cross-platform stacks.',
+    website: '',
+    email: '',
+    phone: '',
+    location: '',
+    timeZone: '',
+    foundedYear: String(new Date().getFullYear()),
+    teamSize: '2',
+    capabilities:
+      'Android, Kotlin, Jetpack Compose, iOS, Swift, React Native, Flutter, Firebase, REST APIs, Play Store / App Store release, product UI polish',
+    portfolioUrl: '',
+    githubOrg: '',
+    proposalOpener:
+      'We are Brainovatech — a two-person app development studio. One of us leads Android, the other leads iOS / cross-platform, and we ship as one unit so clients get mobile coverage without coordinating freelancers.',
+    availabilityNote: 'Available for project work and short retainers. Overlap hours by arrangement.',
+    members: [self, partner],
   };
 }
 
@@ -228,6 +312,7 @@ export function newApplication(): Application {
     status: 'Applied',
     followUpDate: '',
     notes: '',
+    scope: 'personal',
   };
 }
 
@@ -272,6 +357,7 @@ export function emptyProfile(): Profile {
     activeProfileId: '',
     services: [],
     applications: [],
+    team: emptyTeam(),
   };
 }
 
@@ -279,6 +365,7 @@ export function defaultSettings(): Settings {
   return {
     overwriteExisting: false,
     useAiAssist: false,
+    fillAs: 'personal',
   };
 }
 
@@ -332,6 +419,18 @@ function normalizeEducation(value: unknown): Education {
   };
 }
 
+function projectOwnership(value: unknown): ProjectOwnership {
+  return value === 'team' ? 'team' : 'personal';
+}
+
+function applicationScope(value: unknown): ApplicationScope {
+  return value === 'team' ? 'team' : 'personal';
+}
+
+function fillIdentity(value: unknown): FillIdentity {
+  return value === 'company' ? 'company' : 'personal';
+}
+
 function normalizeProject(value: unknown): Project {
   const item = asRecord(value);
   return {
@@ -349,6 +448,45 @@ function normalizeProject(value: unknown): Project {
     tools: text(item.tools),
     testimonial: text(item.testimonial),
     sharePermission: text(item.sharePermission),
+    ownership: projectOwnership(item.ownership),
+    addedBy: text(item.addedBy),
+  };
+}
+
+function normalizeTeamMember(value: unknown): TeamMember {
+  const item = asRecord(value);
+  return {
+    id: text(item.id) || makeId(),
+    name: text(item.name),
+    role: text(item.role),
+    specialty: text(item.specialty),
+    email: text(item.email),
+    isYou: item.isYou === true,
+  };
+}
+
+export function normalizeTeam(value: unknown): Team {
+  const item = asRecord(value);
+  const members = list(item.members).map(normalizeTeamMember);
+  return {
+    enabled: item.enabled === true,
+    name: text(item.name),
+    legalName: text(item.legalName),
+    tagline: text(item.tagline),
+    about: text(item.about),
+    website: text(item.website),
+    email: text(item.email),
+    phone: text(item.phone),
+    location: text(item.location),
+    timeZone: text(item.timeZone),
+    foundedYear: text(item.foundedYear),
+    teamSize: text(item.teamSize) || (members.length ? String(members.length) : ''),
+    capabilities: text(item.capabilities),
+    portfolioUrl: text(item.portfolioUrl),
+    githubOrg: text(item.githubOrg),
+    proposalOpener: text(item.proposalOpener),
+    availabilityNote: text(item.availabilityNote),
+    members,
   };
 }
 
@@ -519,6 +657,7 @@ function normalizeApplication(value: unknown): Application {
     status: status as Application['status'],
     followUpDate: text(item.followUpDate),
     notes: text(item.notes),
+    scope: applicationScope(item.scope),
   };
 }
 
@@ -630,6 +769,7 @@ export function normalizeProfile(value: unknown): Profile {
     activeProfileId: text(item.activeProfileId),
     services: list(item.services).map(normalizeService),
     applications: list(item.applications).map(normalizeApplication),
+    team: normalizeTeam(item.team),
   };
 }
 
@@ -638,5 +778,6 @@ export function normalizeSettings(value: unknown): Settings {
   return {
     overwriteExisting: item.overwriteExisting === true,
     useAiAssist: item.useAiAssist === true,
+    fillAs: fillIdentity(item.fillAs),
   };
 }

@@ -1,11 +1,13 @@
 import type {
   Education,
   Experience,
+  FillIdentity,
   LanguageSkill,
   ProfessionalProfile,
   Profile,
   ProfileStats,
   Project,
+  Team,
 } from './types';
 
 export function formatLanguageSkill(entry: LanguageSkill): string {
@@ -98,6 +100,86 @@ export function usableProjects(profile: Profile): Project[] {
   );
 }
 
+export function teamProjects(profile: Profile): Project[] {
+  return usableProjects(profile).filter((project) => project.ownership === 'team');
+}
+
+export function teamIsReady(team: Team): boolean {
+  return team.enabled && Boolean(team.name.trim());
+}
+
+export function teamRosterLine(team: Team): string {
+  return team.members
+    .map((member) => {
+      const name = member.name.trim();
+      if (!name) return '';
+      const role = member.role.trim() || member.specialty.trim();
+      return role ? `${name} (${role})` : name;
+    })
+    .filter(Boolean)
+    .join(', ');
+}
+
+/**
+ * Overlay company identity onto a copy of the profile for autofill.
+ * Personal legal name stays intact; company, website, pitches, and team
+ * projects lead when fillAs is company.
+ */
+export function profileForFill(profile: Profile, fillAs: FillIdentity = 'personal'): Profile {
+  if (fillAs !== 'company' || !teamIsReady(profile.team)) {
+    return profile;
+  }
+
+  const team = profile.team;
+  const shared = teamProjects(profile);
+  const personal = usableProjects(profile).filter((project) => project.ownership !== 'team');
+  const projects = shared.length > 0 ? [...shared, ...personal] : profile.projects;
+  const variant = activeProfessionalProfile(profile);
+  const opener = team.proposalOpener.trim();
+  const about = team.about.trim();
+  const roster = teamRosterLine(team);
+
+  return {
+    ...profile,
+    basics: {
+      ...profile.basics,
+      headline: team.tagline.trim() || profile.basics.headline,
+      summary: about || profile.basics.summary,
+      email: team.email.trim() || profile.basics.email,
+      phone: team.phone.trim() || profile.basics.phone,
+    },
+    links: {
+      ...profile.links,
+      website: team.website.trim() || profile.links.website,
+      portfolio: team.portfolioUrl.trim() || profile.links.portfolio,
+      github: team.githubOrg.trim() || profile.links.github,
+    },
+    work: {
+      ...profile.work,
+      currentCompany: team.name.trim(),
+      timeZone: team.timeZone.trim() || profile.work.timeZone,
+    },
+    projects,
+    professionalProfiles: variant
+      ? profile.professionalProfiles.map((entry) =>
+          entry.id === variant.id
+            ? {
+                ...entry,
+                headline: team.tagline.trim() || entry.headline,
+                summary: about || entry.summary,
+                pitchShort: opener || entry.pitchShort,
+                pitchMedium: opener || entry.pitchMedium,
+                pitchLong:
+                  [opener, about, roster && `Team: ${roster}`, team.availabilityNote.trim()]
+                    .filter(Boolean)
+                    .join('\n\n') || entry.pitchLong,
+              }
+            : entry,
+        )
+      : profile.professionalProfiles,
+  };
+}
+
 export function currentExperience(profile: Profile): Experience | undefined {
   const roles = usableExperience(profile);
   return roles.find((role) => role.current) ?? roles[0];
@@ -161,6 +243,8 @@ export function profileStats(profile: Profile): ProfileStats {
     certifications: usableCertifications(profile).length,
     services: usableServices(profile).length,
     applications: profile.applications.length,
+    teamProjects: teamProjects(profile).length,
+    teamMembers: profile.team.members.filter((member) => member.name.trim()).length,
     missing: checks.filter((check) => !check.done).map((check) => check.missing).slice(0, 3),
   };
 }

@@ -4,9 +4,16 @@ import { fillRemainingFieldsWithAi } from '../shared/ai/fillRemaining';
 import type { AiFieldFill, AiFieldTarget, AiSettings } from '../shared/ai/types';
 import { defaultSettings } from '../shared/defaults';
 import { ArrowRight, Check, LogoMark, Lock, Settings as SettingsIcon } from '../shared/icons';
-import { currentCompany, currentTitle, displayName, profileStats } from '../shared/profile';
+import {
+  currentCompany,
+  currentTitle,
+  displayName,
+  profileForFill,
+  profileStats,
+  teamIsReady,
+} from '../shared/profile';
 import { loadAiSettings, loadProfile, loadSettings, saveSettings } from '../shared/storage';
-import type { FillOutcome, Profile, Settings } from '../shared/types';
+import type { FillIdentity, FillOutcome, Profile, Settings } from '../shared/types';
 
 type PageContext = {
   id: number | null;
@@ -298,6 +305,8 @@ export function Popup() {
   const hasProfile = Boolean(profile && (profile.basics.firstName || profile.basics.email));
   const activeProfile = profile && hasProfile ? profile : null;
   const aiReady = Boolean(activeProvider(aiSettings));
+  const studioReady = Boolean(profile && teamIsReady(profile.team));
+  const studioName = profile?.team.name.trim() || 'Studio';
 
   async function patchSettings(patch: Partial<Settings>) {
     const updated = { ...settings, ...patch };
@@ -325,11 +334,12 @@ export function Popup() {
     }
     setFillState({ status: 'filling' });
     try {
-      let outcome = await runFill(page, profile, settings);
+      const fillProfile = profileForFill(profile, settings.fillAs);
+      let outcome = await runFill(page, fillProfile, settings);
       let aiNote: string | undefined;
       if (settings.useAiAssist && aiReady) {
         try {
-          const aiResult = await runAiAssist(page, profile, settings, aiSettings);
+          const aiResult = await runAiAssist(page, fillProfile, settings, aiSettings);
           if (aiResult) {
             outcome = mergeOutcomes(outcome, aiResult.outcome);
             aiNote = aiResult.note;
@@ -444,6 +454,32 @@ export function Popup() {
             </section>
 
             <section className="fill-block">
+              {studioReady && (
+                <div
+                  className="identity-switch"
+                  role="group"
+                  aria-label="Fill identity"
+                >
+                  {(
+                    [
+                      { value: 'personal' as FillIdentity, label: 'You' },
+                      { value: 'company' as FillIdentity, label: studioName },
+                    ] as const
+                  ).map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className={`identity-switch__btn ${
+                        settings.fillAs === option.value ? 'identity-switch__btn--active' : ''
+                      }`}
+                      aria-pressed={settings.fillAs === option.value}
+                      onClick={() => void patchSettings({ fillAs: option.value })}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <button
                 type="button"
                 className="fn-button fn-button--primary fn-button--large popup__wide fill-button"
@@ -457,11 +493,19 @@ export function Popup() {
                   </>
                 ) : (
                   <>
-                    Fill now
+                    {studioReady && settings.fillAs === 'company'
+                      ? `Fill as ${studioName}`
+                      : 'Fill now'}
                     <ArrowRight size={17} />
                   </>
                 )}
               </button>
+              {studioReady && settings.fillAs === 'company' && (
+                <p className="identity-switch__hint">
+                  Company name, studio links, pitches, and team projects lead. Your legal name still
+                  fills personal contact fields.
+                </p>
+              )}
               <label className="check-line">
                 <input
                   type="checkbox"
@@ -601,6 +645,16 @@ export function Popup() {
                 Edit career record
                 <ArrowRight size={15} />
               </button>
+              {!studioReady && (
+                <button
+                  type="button"
+                  className="record__edit"
+                  onClick={() => openOptions('team')}
+                >
+                  Set up a shared studio
+                  <ArrowRight size={15} />
+                </button>
+              )}
             </section>
           </>
         )}

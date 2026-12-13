@@ -11,6 +11,7 @@ export type RuleCategory =
   | 'Languages'
   | 'Eligibility'
   | 'Freelance'
+  | 'Team'
   | 'Answers';
 
 export type ControlKind = 'text' | 'textarea' | 'select' | 'checkbox' | 'radio' | 'date';
@@ -345,6 +346,63 @@ export const FIELD_RULES: FieldRule[] = [
     priority: 6,
   },
 
+  // Team / studio identity (freelance business forms)
+  {
+    key: 'businessName',
+    label: 'business name',
+    category: 'Team',
+    patterns: [
+      /\b(business name|trading (as|name)|studio name|agency name|firm name|company \/ business)\b/,
+      /\b(business or company name|legal (business )?name)\b/,
+    ],
+    negative: [/employer|current employer|previous|school/],
+    priority: 9,
+  },
+  {
+    key: 'teamSize',
+    label: 'team size',
+    category: 'Team',
+    patterns: [
+      /\b(team size|company size|studio size|number of (people|employees|founders|members))\b/,
+      /\b(how (big|large) is (your|the) team)\b/,
+    ],
+    priority: 8,
+  },
+  {
+    key: 'teamAbout',
+    label: 'company about',
+    category: 'Team',
+    patterns: [
+      /\b(about (your|the) (company|studio|agency|business|team))\b/,
+      /\b(company (bio|description|overview|profile)|studio (bio|description|overview))\b/,
+      /\b(tell us about (your|the) (company|studio|team))\b/,
+    ],
+    kinds: ['textarea', 'text'],
+    priority: 8,
+  },
+  {
+    key: 'teamCapabilities',
+    label: 'team capabilities',
+    category: 'Team',
+    patterns: [
+      /\b(capabilities|core (services|skills)|what (do )?you offer|services offered)\b/,
+      /\b(areas of expertise|studio specialties)\b/,
+    ],
+    negative: [/personal|individual skill/],
+    priority: 7,
+  },
+  {
+    key: 'teamRoster',
+    label: 'team members',
+    category: 'Team',
+    patterns: [
+      /\b(team members|who (is|are) on (your|the) team|introduce (your|the) team)\b/,
+      /\b(founders?|partners? on (this|the) (project|engagement))\b/,
+    ],
+    kinds: ['textarea', 'text'],
+    priority: 7,
+  },
+
   // Experience
   {
     key: 'company',
@@ -354,7 +412,7 @@ export const FIELD_RULES: FieldRule[] = [
       /\b(current company|present company|company name|employer name)\b/,
       /\b(company|employer|organisation|organization)\b/,
     ],
-    negative: [/school|university|college|email|website|url|domain|address|phone|job board/],
+    negative: [/school|university|college|email|website|url|domain|address|phone|job board|business name|trading/],
     priority: 8,
     defaultKind: 'experience',
   },

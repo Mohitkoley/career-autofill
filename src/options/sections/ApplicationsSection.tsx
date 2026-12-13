@@ -82,7 +82,11 @@ export function ApplicationsSection({ profile, update }: Props) {
               <RecordHeading
                 index={index}
                 title="Application"
-                subtitle={[application.role, application.company || application.platform]
+                subtitle={[
+                  application.scope === 'team' ? 'Team' : 'Personal',
+                  application.role,
+                  application.company || application.platform,
+                ]
                   .filter(Boolean)
                   .join(' · ')}
                 onMoveUp={() => moveApplication(index, -1)}
@@ -92,6 +96,21 @@ export function ApplicationsSection({ profile, update }: Props) {
                 canMoveDown={index < profile.applications.length - 1}
               />
               <FormGrid>
+                <SelectField
+                  id={`app-scope-${application.id}`}
+                  label="Tracked as"
+                  value={application.scope}
+                  onChange={(value) =>
+                    patchApplication(application.id, {
+                      scope: value === 'team' ? 'team' : 'personal',
+                    })
+                  }
+                  options={[
+                    { value: 'personal', label: 'Personal hunt' },
+                    { value: 'team', label: 'Team / studio pitch' },
+                  ]}
+                  hint="Team applications travel in the shared pack for your studio."
+                />
                 <TextField
                   id={`app-company-${application.id}`}
                   label="Company or client"

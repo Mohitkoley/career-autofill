@@ -19,6 +19,7 @@ import {
   Sparkle,
   Upload,
   User,
+  Users,
 } from '../shared/icons';
 import { emptyProfile, normalizeProfile } from '../shared/defaults';
 import { profileStats } from '../shared/profile';
@@ -35,9 +36,16 @@ import { EligibilitySection } from './sections/EligibilitySection';
 import { AnswersSection } from './sections/AnswersSection';
 import { FreelanceSection } from './sections/FreelanceSection';
 import { ApplicationsSection } from './sections/ApplicationsSection';
+import { TeamSection } from './sections/TeamSection';
 import { ResumeSection } from './sections/ResumeSection';
 import { AiSection } from './sections/AiSection';
 import { BookmarkletSection } from './sections/BookmarkletSection';
+import {
+  mergeTeamPack,
+  parseTeamPack,
+  summarizeTeamPackMerge,
+  TEAM_PACK_KIND,
+} from '../shared/teamPack';
 import { mergeResumeProfile } from './resume/parseResume';
 
 type SectionId =
@@ -49,6 +57,7 @@ type SectionId =
   | 'certifications'
   | 'links'
   | 'eligibility'
+  | 'team'
   | 'freelance'
   | 'answers'
   | 'applications'
@@ -71,6 +80,7 @@ const NAV: NavItem[] = [
   { id: 'certifications', label: 'Certifications', icon: Award },
   { id: 'links', label: 'Links', icon: LinkIcon },
   { id: 'eligibility', label: 'Eligibility', icon: ShieldCheck },
+  { id: 'team', label: 'Team', icon: Users },
   { id: 'freelance', label: 'Freelance', icon: Sparkle },
   { id: 'answers', label: 'Answers', icon: Message },
   { id: 'applications', label: 'Applications', icon: Clipboard },
@@ -261,7 +271,21 @@ export function Options() {
       if (!parsed || typeof parsed !== 'object') {
         throw new Error('This file does not contain a career record.');
       }
-      const wrapped = parsed as { profile?: unknown; basics?: unknown; experience?: unknown };
+      const wrapped = parsed as {
+        kind?: unknown;
+        profile?: unknown;
+        basics?: unknown;
+        experience?: unknown;
+      };
+      if (wrapped.kind === TEAM_PACK_KIND) {
+        const pack = parseTeamPack(parsed);
+        const result = mergeTeamPack(profile, pack);
+        setProfile(result.profile);
+        setNotice(summarizeTeamPackMerge(result));
+        setError('');
+        goToSection('team');
+        return;
+      }
       const candidate = wrapped.profile ?? parsed;
       const candidateRecord =
         candidate && typeof candidate === 'object'
@@ -308,6 +332,8 @@ export function Options() {
         );
       case 'answers':
         return profile.answers.length ? String(profile.answers.length) : undefined;
+      case 'team':
+        return profile.team.enabled ? String(stats.teamMembers) : undefined;
       case 'freelance':
         return String(stats.services);
       case 'applications':
@@ -333,6 +359,15 @@ export function Options() {
         return <LinksSection profile={profile} update={update} />;
       case 'eligibility':
         return <EligibilitySection profile={profile} update={update} />;
+      case 'team':
+        return (
+          <TeamSection
+            profile={profile}
+            update={update}
+            onNotice={setNotice}
+            onError={setError}
+          />
+        );
       case 'answers':
         return <AnswersSection profile={profile} update={update} />;
       case 'freelance':

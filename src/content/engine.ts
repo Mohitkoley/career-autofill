@@ -1,4 +1,8 @@
 import type { AiFieldFill, AiFieldTarget } from '../shared/ai/types';
+import {
+  teamIsReady,
+  teamRosterLine,
+} from '../shared/profile';
 import type { Education, Experience, FillOptions, FillOutcome, Profile, RecordKind } from '../shared/types';
 import {
   activeProfessionalProfile,
@@ -842,9 +846,42 @@ function resolveValue(
       return stringValue(profile.links.twitter) || null;
     case 'otherLink':
       return stringValue(profile.links.other) || null;
+    case 'businessName':
+      return (
+        stringValue(profile.team?.name ?? '') ||
+        stringValue(profile.team?.legalName ?? '') ||
+        stringValue(profile.work.currentCompany) ||
+        null
+      );
+    case 'teamSize':
+      return (
+        stringValue(profile.team?.teamSize ?? '') ||
+        (profile.team?.members?.length ? String(profile.team.members.length) : null)
+      );
+    case 'teamAbout':
+      return (
+        stringValue(profile.team?.about ?? '') ||
+        stringValue(profile.team?.proposalOpener ?? '') ||
+        stringValue(variant?.summary ?? '') ||
+        stringValue(basics.summary) ||
+        null
+      );
+    case 'teamCapabilities':
+      return stringValue(profile.team?.capabilities ?? '') || null;
+    case 'teamRoster':
+      return profile.team && teamIsReady(profile.team)
+        ? teamRosterLine(profile.team) || null
+        : null;
     case 'company':
-      if (kind !== 'experience') return null;
-      if (index === 0) return profile.work.currentCompany.trim() || exp?.company.trim() || null;
+      if (kind !== 'experience' && kind !== 'unknown') return null;
+      if (index === 0 || kind === 'unknown') {
+        return (
+          profile.work.currentCompany.trim() ||
+          stringValue(profile.team?.name ?? '') ||
+          exp?.company.trim() ||
+          null
+        );
+      }
       return exp?.company.trim() || null;
     case 'jobTitle':
       if (kind !== 'experience') return null;

@@ -74,7 +74,13 @@ export function ProjectsSection({ profile, update }: Props) {
               <RecordHeading
                 index={index}
                 title="Project"
-                subtitle={[project.title, project.client || project.year].filter(Boolean).join(' · ')}
+                subtitle={[
+                  project.ownership === 'team' ? 'Team' : 'Personal',
+                  project.title,
+                  project.client || project.year,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
                 onMoveUp={() => moveProject(index, -1)}
                 onMoveDown={() => moveProject(index, 1)}
                 onRemove={() => removeProject(index)}
@@ -82,6 +88,38 @@ export function ProjectsSection({ profile, update }: Props) {
                 canMoveDown={index < profile.projects.length - 1}
               />
               <FormGrid>
+                <SelectField
+                  id={`project-ownership-${project.id}`}
+                  label="Library"
+                  value={project.ownership}
+                  onChange={(value) =>
+                    patchProject(project.id, {
+                      ownership: value === 'team' ? 'team' : 'personal',
+                    })
+                  }
+                  options={[
+                    { value: 'personal', label: 'Personal — stays on this browser' },
+                    { value: 'team', label: 'Team — included in team pack' },
+                  ]}
+                  hint={
+                    profile.team.enabled
+                      ? 'Team projects sync when you export a pack for your studio.'
+                      : 'Turn on Team studio to share these with a teammate.'
+                  }
+                />
+                <TextField
+                  id={`project-added-by-${project.id}`}
+                  label="Added or updated by"
+                  value={project.addedBy}
+                  onChange={(value) => patchProject(project.id, { addedBy: value })}
+                  placeholder={
+                    profile.team.members.find((member) => member.isYou)?.name ||
+                    profile.basics.firstName ||
+                    'Your name'
+                  }
+                  optional
+                  hint="So your teammate knows who last touched this case study."
+                />
                 <TextField
                   id={`project-title-${project.id}`}
                   label="Project title"

@@ -2,6 +2,8 @@ import {
   currentCompany,
   currentTitle,
   primaryEducation,
+  teamIsReady,
+  teamRosterLine,
   usableCertifications,
   usableEducation,
   usableExperience,
@@ -130,6 +132,19 @@ export function buildProfileContext(profile: Profile): Record<string, unknown> {
         name: item.name,
         description: clip(item.description, 180),
       })),
+    studio: teamIsReady(profile.team)
+      ? {
+          name: profile.team.name,
+          tagline: profile.team.tagline,
+          about: clip(profile.team.about, 400),
+          capabilities: clip(profile.team.capabilities, 240),
+          teamSize: profile.team.teamSize,
+          roster: teamRosterLine(profile.team),
+          proposalOpener: clip(profile.team.proposalOpener, 320),
+          website: profile.team.website,
+          email: profile.team.email,
+        }
+      : null,
     savedAnswers: profile.answers.slice(0, 12).map((answer) => ({
       keywords: answer.keywords,
       category: answer.category,
