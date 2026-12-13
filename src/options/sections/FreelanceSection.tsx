@@ -7,6 +7,7 @@ import {
   Note,
   RecordHeading,
   SectionHeader,
+  SelectField,
   TextAreaField,
   TextField,
 } from '../components';
@@ -17,8 +18,23 @@ interface Props {
 }
 
 export function FreelanceSection({ profile, update }: Props) {
+  function youLabel(): string {
+    return (
+      profile.team.members.find((member) => member.isYou)?.name ||
+      profile.basics.firstName ||
+      'Your name'
+    );
+  }
+
   function addService() {
-    update((current) => ({ ...current, services: [newService(), ...current.services] }));
+    update((current) => {
+      const service = newService();
+      if (current.team.enabled) {
+        service.ownership = 'team';
+        service.addedBy = youLabel();
+      }
+      return { ...current, services: [service, ...current.services] };
+    });
   }
 
   function patchService(id: string, patch: Partial<Service>) {
@@ -72,7 +88,11 @@ export function FreelanceSection({ profile, update }: Props) {
               <RecordHeading
                 index={index}
                 title="Service"
-                subtitle={[service.name, service.price && `${service.currency} ${service.price}`]
+                subtitle={[
+                  service.ownership === 'team' ? 'Team' : 'Personal',
+                  service.name,
+                  service.price && `${service.currency} ${service.price}`,
+                ]
                   .filter(Boolean)
                   .join(' · ')}
                 onMoveUp={() => moveService(index, -1)}
@@ -82,6 +102,33 @@ export function FreelanceSection({ profile, update }: Props) {
                 canMoveDown={index < profile.services.length - 1}
               />
               <FormGrid>
+                <SelectField
+                  id={`service-ownership-${service.id}`}
+                  label="Library"
+                  value={service.ownership}
+                  onChange={(value) =>
+                    patchService(service.id, {
+                      ownership: value === 'team' ? 'team' : 'personal',
+                    })
+                  }
+                  options={[
+                    { value: 'personal', label: 'Personal — stays on this browser' },
+                    { value: 'team', label: 'Team — included in team pack' },
+                  ]}
+                  hint={
+                    profile.team.enabled
+                      ? 'Team services sync when you export a pack for your studio.'
+                      : 'Turn on Team studio to share these with a teammate.'
+                  }
+                />
+                <TextField
+                  id={`service-added-by-${service.id}`}
+                  label="Added or updated by"
+                  value={service.addedBy}
+                  onChange={(value) => patchService(service.id, { addedBy: value })}
+                  placeholder={youLabel()}
+                  optional
+                />
                 <TextField
                   id={`service-name-${service.id}`}
                   label="Service or package name"
@@ -188,6 +235,10 @@ export function FreelanceSection({ profile, update }: Props) {
       )}
 
       <div className="section-tail">
+        <Note title="Team library.">
+          Mark studio offers as <strong>Team</strong> so they export with your team pack. Personal
+          packages stay on this browser only.
+        </Note>
         <Note title="Rates live in Eligibility.">
           Hourly rate, minimum project size, payment terms, time zone, and availability are stored
           once under Eligibility and reused across all service packages.

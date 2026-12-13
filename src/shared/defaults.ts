@@ -240,10 +240,10 @@ export function brainovatechTeamSeed(you?: Partial<TeamMember>): Team {
   };
   const partner: TeamMember = {
     ...newTeamMember(),
-    name: 'Teammate',
-    role: 'App developer',
-    specialty: 'Web & mobile development',
-    email: '',
+    name: 'Saraswati Pandey',
+    role: 'Admin',
+    specialty: 'Studio operations',
+    email: 'saraswatipdpandey@gmail.com',
     isYou: false,
   };
   return {
@@ -299,6 +299,8 @@ export function newService(): Service {
     idealClient: '',
     tools: '',
     portfolioUrl: '',
+    ownership: 'personal',
+    addedBy: '',
   };
 }
 
@@ -641,6 +643,8 @@ function normalizeService(value: unknown): Service {
     idealClient: text(item.idealClient),
     tools: text(item.tools),
     portfolioUrl: text(item.portfolioUrl),
+    ownership: projectOwnership(item.ownership),
+    addedBy: text(item.addedBy),
   };
 }
 

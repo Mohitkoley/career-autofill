@@ -160,7 +160,7 @@ export function buildTeamPack(profile: Profile, exportedBy = ''): TeamPack {
     exportedBy: you.trim(),
     team: normalized.team,
     projects: normalized.projects.filter((project) => project.ownership === 'team'),
-    services: normalized.services,
+    services: normalized.services.filter((service) => service.ownership === 'team'),
     answers: normalized.answers.filter(
       (answer) => answer.category === 'Proposal' || answer.category === 'Message',
     ),
@@ -195,7 +195,7 @@ export function parseTeamPack(value: unknown): TeamPack {
     exportedBy: typeof item.exportedBy === 'string' ? item.exportedBy : '',
     team: normalizeTeam({ ...shell.team, enabled: true }),
     projects: shell.projects.map((project) => ({ ...project, ownership: 'team' as const })),
-    services: shell.services,
+    services: shell.services.map((service) => ({ ...service, ownership: 'team' as const })),
     answers: shell.answers,
     applications: shell.applications.map((application) => ({
       ...application,
@@ -249,15 +249,16 @@ export function mergeTeamPack(profile: Profile, pack: TeamPack): TeamPackMergeRe
   const services = [...current.services];
 
   for (const incoming of pack.services) {
+    const service = { ...incoming, ownership: 'team' as const };
     const existing =
-      servicesById.get(incoming.id) ||
-      (incoming.name.trim() ? servicesByKey.get(serviceKey(incoming)) : undefined);
+      servicesById.get(service.id) ||
+      (service.name.trim() ? servicesByKey.get(serviceKey(service)) : undefined);
     if (!existing) {
-      services.unshift(incoming);
+      services.unshift(service);
       servicesAdded += 1;
       continue;
     }
-    Object.assign(existing, { ...incoming, id: existing.id });
+    Object.assign(existing, { ...service, id: existing.id, ownership: 'team' });
     servicesUpdated += 1;
   }
 

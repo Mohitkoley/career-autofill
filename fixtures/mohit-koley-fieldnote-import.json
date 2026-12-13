@@ -351,7 +351,56 @@
     }
   ],
   "activeProfileId": "variant-mobile-flutter",
-  "services": [],
+  "services": [
+    {
+      "id": "svc-flutter-build",
+      "name": "Flutter / mobile app build",
+      "description": "End-to-end Flutter or cross-platform mobile delivery for founders and product teams: discovery, architecture, build, store submission, and post-launch support. Ideal when you need one accountable studio instead of coordinating freelancers.",
+      "deliverables": "Technical scope and architecture notes\nFlutter (or cross-platform) implementation\nBackend/API integration\nOffline-first or real-time features when needed\nPlay Store and App Store release support\nHandoff documentation",
+      "turnaround": "4–8 weeks (scope-dependent)",
+      "revisions": "Two integration rounds included",
+      "price": "14999",
+      "currency": "INR",
+      "addOns": "Monthly retainer for features and store maintenance\nBackend build or DevOps support\nAdditional platforms (tablet, wearables)",
+      "idealClient": "Founders, SMBs, or agencies needing a production mobile product",
+      "tools": "Flutter, Dart, Kotlin, Swift, REST, WebSockets, Firebase, CI/CD",
+      "portfolioUrl": "https://brainovatech.in",
+      "ownership": "team",
+      "addedBy": "Brainovatech"
+    },
+    {
+      "id": "svc-ai-sprint",
+      "name": "AI product feature sprint",
+      "description": "Short, focused build to ship AI inside your existing or new app—chat-driven media, agents, or marketing automation wired into production UX. Brainovatech ships similar work on portfolio apps (e.g. ZocialOne, in-app AI reels).",
+      "deliverables": "Feature spec and UX flow\nAPI/LLM integration and guardrails\nIn-app UI for generation or chat\nAnalytics and error handling\nStaging and production rollout plan",
+      "turnaround": "2–4 weeks",
+      "revisions": "One major UX iteration",
+      "price": "4999",
+      "currency": "INR",
+      "addOns": "Prompt tuning and evaluation set\nOn-device or edge constraints\nContent moderation layer",
+      "idealClient": "Teams with an MVP or live app adding AI as a differentiator",
+      "tools": "Flutter/mobile, REST APIs, AI/LLM providers, cloud functions",
+      "portfolioUrl": "https://brainovatech.in/portfolio",
+      "ownership": "team",
+      "addedBy": "Brainovatech"
+    },
+    {
+      "id": "svc-cro-storefront",
+      "name": "Conversion-focused web / storefront",
+      "description": "Marketing site or DTC storefront optimized for mobile traffic, trust signals, and checkout conversion—aligned with Brainovatech’s growth and CRO practice (see portfolio: Neeman’s).",
+      "deliverables": "Audit of current leaks (speed, mobile, trust)\nHigh-converting landing or collection templates\nSEO and analytics baseline\nPerformance pass (Core Web Vitals)\nLaunch checklist and iteration plan",
+      "turnaround": "2–3 weeks",
+      "revisions": "Two design/content rounds",
+      "price": "4999",
+      "currency": "INR",
+      "addOns": "Google Ads or Meta setup\nOngoing Growth retainer (see brainovatech.in pricing)",
+      "idealClient": "DTC brands, local businesses, or B2B offers selling online",
+      "tools": "Modern web stack, e-commerce platform, SEO, analytics, CRO",
+      "portfolioUrl": "https://brainovatech.in",
+      "ownership": "team",
+      "addedBy": "Brainovatech"
+    }
+  ],
   "applications": [],
   "team": {
     "enabled": true,
@@ -381,11 +430,11 @@
         "isYou": true
       },
       {
-        "id": "member-teammate",
-        "name": "Teammate",
-        "role": "App developer",
-        "specialty": "iOS / mobile",
-        "email": "",
+        "id": "member-saraswati",
+        "name": "Saraswati Pandey",
+        "role": "Admin",
+        "specialty": "Studio operations",
+        "email": "saraswatipdpandey@gmail.com",
         "isYou": false
       }
     ]

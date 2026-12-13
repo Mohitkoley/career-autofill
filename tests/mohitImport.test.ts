@@ -22,5 +22,7 @@ describe('Mohit import fixture', () => {
     expect(profile.activeProfileId).toBe('variant-mobile-flutter');
     expect(profile.professionalProfiles[0].pitchShort.length).toBeGreaterThan(40);
     expect(profile.links.github).toContain('github.com/Mohitkoley');
+    expect(profile.services).toHaveLength(3);
+    expect(profile.services.every((s) => s.ownership === 'team')).toBe(true);
   });
 });

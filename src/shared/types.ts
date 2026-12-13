@@ -225,6 +225,10 @@ export interface Service {
   idealClient: string;
   tools: string;
   portfolioUrl: string;
+  /** Personal stays on your machine; team services travel in the team pack. */
+  ownership: ProjectOwnership;
+  /** Who last added or updated this shared service, e.g. "Mohit". */
+  addedBy: string;
 }
 
 export type ApplicationStatus =

@@ -40,6 +40,9 @@ describe('team studio identity', () => {
     expect(seed.members).toHaveLength(2);
     expect(seed.members[0].isYou).toBe(true);
     expect(seed.members[0].name).toBe('Mohit');
+    expect(seed.members[1].name).toBe('Saraswati Pandey');
+    expect(seed.members[1].role).toBe('Admin');
+    expect(seed.members[1].email).toBe('saraswatipdpandey@gmail.com');
     expect(teamIsReady(seed)).toBe(true);
   });
 
@@ -87,7 +90,10 @@ describe('team pack share', () => {
       { ...newProject(), id: 't1', title: 'Client app', ownership: 'team' },
       { ...newProject(), id: 'p1', title: 'Personal toy', ownership: 'personal' },
     ];
-    profile.services = [{ ...newService(), id: 's1', name: 'Android sprint' }];
+    profile.services = [
+      { ...newService(), id: 's1', name: 'Android sprint', ownership: 'team' },
+      { ...newService(), id: 's2', name: 'Personal coaching', ownership: 'personal' },
+    ];
     profile.applications = [
       { ...newApplication(), id: 'a1', company: 'Acme', role: 'Build', scope: 'team' },
       { ...newApplication(), id: 'a2', company: 'SoloCo', role: 'Job', scope: 'personal' },
@@ -185,6 +191,23 @@ describe('team pack share', () => {
     );
     expect(result.added.projects).toBe(1);
     expect(result.added.members).toBe(1);
+  });
+
+  it('merges imported services as team-owned', () => {
+    const local = emptyProfile();
+    local.services = [{ ...newService(), id: 'solo', name: 'Personal offer', ownership: 'personal' }];
+
+    const remote = emptyProfile();
+    remote.team = brainovatechTeamSeed({ name: 'Friend' });
+    remote.services = [
+      { ...newService(), id: 'pack-svc', name: 'Studio retainer', ownership: 'team', addedBy: 'Friend' },
+    ];
+
+    const result = mergeTeamPack(local, parseTeamPack(buildTeamPack(remote)));
+    expect(result.profile.services).toHaveLength(2);
+    expect(result.profile.services.find((s) => s.id === 'pack-svc')?.ownership).toBe('team');
+    expect(result.profile.services.find((s) => s.id === 'solo')?.ownership).toBe('personal');
+    expect(result.added.services).toBe(1);
   });
 
   it('defaults fillAs to personal in settings', () => {

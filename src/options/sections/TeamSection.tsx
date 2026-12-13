@@ -50,6 +50,7 @@ export function TeamSection({ profile, update, onNotice, onError }: Props) {
   const team = profile.team;
   const ready = teamIsReady(team);
   const sharedProjects = profile.projects.filter((project) => project.ownership === 'team').length;
+  const sharedServices = profile.services.filter((service) => service.ownership === 'team').length;
   const teamApplications = profile.applications.filter((application) => application.scope === 'team')
     .length;
 
@@ -191,8 +192,13 @@ export function TeamSection({ profile, update, onNotice, onError }: Props) {
       return;
     }
     downloadTeamPack(profile);
+    const projectPart = `${sharedProjects} shared project${sharedProjects === 1 ? '' : 's'}`;
+    const servicePart =
+      sharedServices > 0
+        ? ` and ${sharedServices} service package${sharedServices === 1 ? '' : 's'}`
+        : '';
     onNotice(
-      `Exported ${team.name} pack with ${sharedProjects} shared project${sharedProjects === 1 ? '' : 's'}. Send the JSON to your teammate — they import it under Team.`,
+      `Exported ${team.name} pack with ${projectPart}${servicePart}. Send the JSON to your teammate — they import it under Team.`,
     );
   }
 
