@@ -32,6 +32,11 @@ describe('team studio identity', () => {
     const seed = brainovatechTeamSeed({ name: 'Mohit', email: 'm@example.com' });
     expect(seed.enabled).toBe(true);
     expect(seed.name).toBe('Brainovatech');
+    expect(seed.website).toBe('https://brainovatech.in');
+    expect(seed.email).toBe('support@brainovatech.in');
+    expect(seed.phone).toBe('+91 93819 72361');
+    expect(seed.location).toBe('Hyderabad, India');
+    expect(seed.foundedYear).toBe('2018');
     expect(seed.members).toHaveLength(2);
     expect(seed.members[0].isYou).toBe(true);
     expect(seed.members[0].name).toBe('Mohit');
@@ -45,8 +50,8 @@ describe('team studio identity', () => {
     profile.basics.email = 'personal@example.com';
     profile.basics.headline = 'Personal headline';
     profile.team = brainovatechTeamSeed({ name: 'Mohit' });
-    profile.team.email = 'hello@brainovatech.com';
-    profile.team.website = 'https://brainovatech.com';
+    profile.team.email = 'support@brainovatech.in';
+    profile.team.website = 'https://brainovatech.in';
     profile.projects = [
       {
         ...newProject(),
@@ -66,9 +71,9 @@ describe('team studio identity', () => {
     const filled = profileForFill(profile, 'company');
     expect(filled.basics.firstName).toBe('Mohit');
     expect(filled.work.currentCompany).toBe('Brainovatech');
-    expect(filled.basics.email).toBe('hello@brainovatech.com');
-    expect(filled.links.website).toBe('https://brainovatech.com');
-    expect(filled.basics.headline).toContain('app studio');
+    expect(filled.basics.email).toBe('support@brainovatech.in');
+    expect(filled.links.website).toBe('https://brainovatech.in');
+    expect(filled.basics.headline.toLowerCase()).toContain('automation');
     expect(filled.projects[0].title).toBe('Shared app');
     expect(profileForFill(profile, 'personal').work.currentCompany).toBe('');
   });
@@ -137,7 +142,7 @@ describe('team pack share', () => {
     const remote = emptyProfile();
     remote.team = {
       ...brainovatechTeamSeed({ name: 'Friend' }),
-      website: 'https://brainovatech.com',
+      website: 'https://brainovatech.in',
       members: [
         {
           id: 'friend',
@@ -172,7 +177,7 @@ describe('team pack share', () => {
     const result = mergeTeamPack(local, pack);
 
     expect(result.profile.basics.firstName).toBe('Mohit');
-    expect(result.profile.team.website).toBe('https://brainovatech.com');
+    expect(result.profile.team.website).toBe('https://brainovatech.in');
     expect(result.profile.team.members.some((member) => member.name === 'Friend')).toBe(true);
     expect(result.profile.projects).toHaveLength(2);
     expect(result.profile.projects.find((project) => project.id === 'shared')?.description).toBe(

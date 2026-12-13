@@ -759,8 +759,8 @@ describe('country-aware eligibility and rates', () => {
     const profile = sampleProfile();
     profile.team = {
       ...brainovatechTeamSeed({ name: 'Mohit' }),
-      website: 'https://brainovatech.com',
-      email: 'hello@brainovatech.com',
+      website: 'https://brainovatech.in',
+      email: 'support@brainovatech.in',
       teamSize: '2',
     };
     document.body.innerHTML = `

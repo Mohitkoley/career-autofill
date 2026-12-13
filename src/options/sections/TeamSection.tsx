@@ -135,16 +135,6 @@ export function TeamSection({ profile, update, onNotice, onError }: Props) {
       ...current,
       team: {
         ...seed,
-        website: current.team.website || seed.website,
-        email: current.team.email || current.basics.email || seed.email,
-        phone: current.team.phone || current.basics.phone || seed.phone,
-        location:
-          current.team.location ||
-          [current.basics.address.city, current.basics.address.country].filter(Boolean).join(', ') ||
-          seed.location,
-        timeZone: current.team.timeZone || current.work.timeZone || seed.timeZone,
-        portfolioUrl: current.team.portfolioUrl || current.links.portfolio || seed.portfolioUrl,
-        githubOrg: current.team.githubOrg || current.links.github || seed.githubOrg,
         members:
           current.team.members.some((member) => member.name.trim()) &&
           current.team.name.trim().toLowerCase() === 'brainovatech'
@@ -338,7 +328,7 @@ export function TeamSection({ profile, update, onNotice, onError }: Props) {
                 type="email"
                 value={team.email}
                 onChange={(value) => patchTeam({ email: value })}
-                placeholder="hello@brainovatech.com"
+                placeholder="support@brainovatech.in"
                 optional
               />
               <TextField
@@ -355,7 +345,7 @@ export function TeamSection({ profile, update, onNotice, onError }: Props) {
                 type="url"
                 value={team.website}
                 onChange={(value) => patchTeam({ website: value })}
-                placeholder="https://brainovatech.com"
+                placeholder="https://brainovatech.in"
                 optional
               />
               <TextField

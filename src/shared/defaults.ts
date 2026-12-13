@@ -228,21 +228,21 @@ export function newTeamMember(): TeamMember {
   };
 }
 
-/** Starter studio identity for sharing freelance work as Brainovatech. */
+/** Starter studio identity from https://brainovatech.in (roster stays personal). */
 export function brainovatechTeamSeed(you?: Partial<TeamMember>): Team {
   const self: TeamMember = {
     ...newTeamMember(),
     name: you?.name?.trim() || 'You',
     role: you?.role?.trim() || 'App developer',
-    specialty: you?.specialty?.trim() || 'Android / mobile',
-    email: you?.email?.trim() || '',
+    specialty: you?.specialty?.trim() || 'Web & mobile development',
+    email: you?.email?.trim() || 'support@brainovatech.in',
     isYou: true,
   };
   const partner: TeamMember = {
     ...newTeamMember(),
     name: 'Teammate',
     role: 'App developer',
-    specialty: 'iOS / mobile',
+    specialty: 'Web & mobile development',
     email: '',
     isYou: false,
   };
@@ -250,23 +250,24 @@ export function brainovatechTeamSeed(you?: Partial<TeamMember>): Team {
     enabled: true,
     name: 'Brainovatech',
     legalName: 'Brainovatech',
-    tagline: 'Two-person app studio shipping Android, iOS, and cross-platform products',
+    tagline: 'Tech, growth, and AI automation partner — we build the tech and drive the growth',
     about:
-      'Brainovatech is a small app development studio run by two product-minded engineers. We take freelance and contract briefs end to end: discovery, build, release, and iteration for Android, iOS, and cross-platform stacks.',
-    website: '',
-    email: '',
-    phone: '',
-    location: '',
-    timeZone: '',
-    foundedYear: String(new Date().getFullYear()),
+      'Brainovatech is an IT services partner focused on managed support, cloud operations, cybersecurity, web and mobile development, AI automation, and data analytics. Founded in 2018 and based in Hyderabad, India, we help founders and teams modernize infrastructure, streamline operations, and launch reliable digital products — from custom apps to performance marketing and business automation.',
+    website: 'https://brainovatech.in',
+    email: 'support@brainovatech.in',
+    phone: '+91 93819 72361',
+    location: 'Hyderabad, India',
+    timeZone: 'Asia/Kolkata',
+    foundedYear: '2018',
     teamSize: '2',
     capabilities:
-      'Android, Kotlin, Jetpack Compose, iOS, Swift, React Native, Flutter, Firebase, REST APIs, Play Store / App Store release, product UI polish',
-    portfolioUrl: '',
+      'Managed IT services, cloud & cybersecurity, web & mobile development, AI automation, data analytics, strategic consulting, custom apps, performance marketing, SEO, Google Ads, Meta Ads, conversion optimization',
+    portfolioUrl: 'https://brainovatech.in',
     githubOrg: '',
     proposalOpener:
-      'We are Brainovatech — a two-person app development studio. One of us leads Android, the other leads iOS / cross-platform, and we ship as one unit so clients get mobile coverage without coordinating freelancers.',
-    availabilityNote: 'Available for project work and short retainers. Overlap hours by arrangement.',
+      'Brainovatech is your execution partner for tech and growth — custom apps, AI automation, and performance marketing for founders who need results, not endless timelines. We handle web and mobile development end to end, with managed IT, cloud, and analytics when you need them.',
+    availabilityNote:
+      'Book a free strategy call via brainovatech.in. Project and retainer engagements available.',
     members: [self, partner],
   };
 }
